@@ -8,12 +8,12 @@ if (is_file(__DIR__ . '/includes/database.php')) {
     require_once __DIR__ . '/includes/database.php';
 }
 
-$pageTitle = '3-Day Programme Schedule (21–23 January 2027)';
-$pageDescription = 'Explore the official 3-day schedule for Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara) with ISL interpretation, live captioning, para-sports, assistive tech expo, and calendar downloads.';
-$pageKeywords = 'Purple Festival Gujarat 2027 Schedule, Vadodara 21-23 January 2027 Programme, Para Sports 2027 Schedule, Inclusive Cultural Programme 2027';
+$pageTitle = '3-Day Programme Schedule (28–30 January 2027)';
+$pageDescription = 'Explore the 3-day schedule for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara) with sessions, sports championships, assistive tech expo, and calendar downloads.';
+$pageKeywords = 'Purple Festival Gujarat 2027 Schedule, Vadodara 28-30 January 2027 Programme, Sports Championships 2027 Schedule, Inclusive Cultural Programme 2027';
 
 $FALLBACK_PROGRAMME_FULL = [
-    // Day 1 — 21 Jan 2027
+    // Day 1 — 28 Jan 2027
     [
         'id' => 'prog-1',
         'dayNumber' => 1,
@@ -54,7 +54,7 @@ $FALLBACK_PROGRAMME_FULL = [
         'id' => 'prog-4',
         'dayNumber' => 1,
         'timeSlot' => '14:00 – 16:30 IST',
-        'title' => 'Para Sports Championships — Opening Heats (25 Adaptive Disciplines)',
+        'title' => 'Sports Championships — Opening Heats (25 Adaptive Disciplines)',
         'category' => 'Inclusive Sports',
         'venueName' => 'Sama Indoor Stadium',
         'venueConfirmationStatus' => 'CONFIRMED',
@@ -86,7 +86,7 @@ $FALLBACK_PROGRAMME_FULL = [
         'accessibilityServices' => ['ISL Interpretation', 'Audio Description', 'Seizure-Safe Lighting', 'Sensory Sanctuary Nearby'],
         'displayOrder' => 6,
     ],
-    // Day 2 — 22 Jan 2027
+    // Day 2 — 29 Jan 2027
     [
         'id' => 'prog-7',
         'dayNumber' => 2,
@@ -135,7 +135,7 @@ $FALLBACK_PROGRAMME_FULL = [
         'accessibilityServices' => ['Wheelchair Seating', 'ISL Interpretation', 'Audio Commentary', 'Accessible Restrooms'],
         'displayOrder' => 10,
     ],
-    // Day 3 — 23 Jan 2027
+    // Day 3 — 30 Jan 2027
     [
         'id' => 'prog-11',
         'dayNumber' => 3,
@@ -152,7 +152,7 @@ $FALLBACK_PROGRAMME_FULL = [
         'id' => 'prog-12',
         'dayNumber' => 3,
         'timeSlot' => '12:00 – 14:00 IST',
-        'title' => 'Para Sports Finals & Medal Ceremonies',
+        'title' => 'Sports Championships Finals & Medal Ceremonies',
         'category' => 'Inclusive Sports',
         'venueName' => 'Sama Indoor Stadium',
         'venueConfirmationStatus' => 'CONFIRMED',
@@ -376,9 +376,9 @@ if (empty($items) && !$dbHasAnyScheduleRows) {
 }
 
 $dayMeta = [
-    1 => ['label' => 'Day 1', 'dateDisplay' => 'Thursday, 21 January 2027', 'isoDate' => '20270121', 'shortDate' => '21 Jan'],
-    2 => ['label' => 'Day 2', 'dateDisplay' => 'Friday, 22 January 2027', 'isoDate' => '20270122', 'shortDate' => '22 Jan'],
-    3 => ['label' => 'Day 3', 'dateDisplay' => 'Saturday, 23 January 2027', 'isoDate' => '20270123', 'shortDate' => '23 Jan'],
+    1 => ['label' => 'Day 1', 'dateDisplay' => 'Thursday, 28 January 2027', 'isoDate' => '20270128', 'shortDate' => '28 Jan'],
+    2 => ['label' => 'Day 2', 'dateDisplay' => 'Friday, 29 January 2027', 'isoDate' => '20270129', 'shortDate' => '29 Jan'],
+    3 => ['label' => 'Day 3', 'dateDisplay' => 'Saturday, 30 January 2027', 'isoDate' => '20270130', 'shortDate' => '30 Jan'],
 ];
 
 $categories = ['All'];
@@ -407,7 +407,7 @@ require_once __DIR__ . '/includes/header.php';
             <rect width="18" height="18" x="3" y="4" rx="2" />
             <path d="M3 10h18" />
           </svg>
-          21–23 January 2027
+          28–30 January 2027
         </span>
         <span aria-hidden="true">&bull;</span>
         <span class="inline-flex items-center gap-1.5 text-[#E8DFF0]">
@@ -426,8 +426,9 @@ require_once __DIR__ . '/includes/header.php';
         3-Day Festival Programme
       </h1>
       <p class="mt-4 max-w-2xl text-base leading-relaxed text-[#E8DFF0] sm:text-lg">
-        Filter sessions by day, category, or accessibility support, and download individual
-        sessions or the complete schedule directly to your calendar (.ics).
+        Filter sessions by day or category, and download individual sessions or the complete
+        schedule directly to your calendar (.ics). Schedule times and venues are tentative (TBC)
+        and subject to final organizer confirmation.
       </p>
 
       <div class="mt-6 flex flex-wrap gap-3">
@@ -693,9 +694,9 @@ require_once __DIR__ . '/includes/header.php';
   "use strict";
 
   var DAY_META = {
-    1: { label: "Day 1", dateDisplay: "Thursday, 21 January 2027", isoDate: "20270121" },
-    2: { label: "Day 2", dateDisplay: "Friday, 22 January 2027", isoDate: "20270122" },
-    3: { label: "Day 3", dateDisplay: "Saturday, 23 January 2027", isoDate: "20270123" },
+    1: { label: "Day 1", dateDisplay: "Thursday, 28 January 2027", isoDate: "20270128" },
+    2: { label: "Day 2", dateDisplay: "Friday, 29 January 2027", isoDate: "20270129" },
+    3: { label: "Day 3", dateDisplay: "Saturday, 30 January 2027", isoDate: "20270130" },
   };
 
   var activeDay = 0;

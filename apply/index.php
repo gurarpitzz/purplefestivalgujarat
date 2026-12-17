@@ -43,49 +43,43 @@ if (!empty($_GET['category']) && is_string($_GET['category'])) {
 }
 
 $legacyBanner = null;
-$legacyCodes = ['DELEGATE', 'STUDENT', 'PROFESSIONAL', 'INSTITUTIONAL', 'ALLY', 'ACCESSIBLE', 'PWD', 'DISABILITY'];
-if ($rawLegacyParam !== '' && in_array($rawLegacyParam, $legacyCodes, true)) {
-    if (in_array($rawLegacyParam, ['ACCESSIBLE', 'PWD', 'DISABILITY'], true)) {
-        $legacyBanner = [
-            'title' => 'Accessibility Support Is Built Into Every Registration Category',
-            'body'  => 'Persons with disabilities do not need a separate pathway. Choose Attendee, Sign Language Interpreter (SLI), or Festival Volunteer below — all three forms include our integrated, confidential Accessibility & Reasonable Accommodations section (no medical diagnosis required).',
-        ];
-    } else {
-        $legacyBanner = [
-            'title' => 'Unified Three-Category Registration for Purple Festival Gujarat 2027',
-            'body'  => "The earlier \"{$rawLegacyParam}\" category has been unified into our Attendee registration. Choose Attendee below to select your role tags (Student, Professional, Institution/NGO, Parent/Caregiver, Athlete/Coach, Ally, or General Public) along with optional travel, stay, and accessibility preferences.",
-        ];
-    }
-} elseif ($registrationOpen && in_array($rawLegacyParam, ['ATTENDEE', 'VOLUNTEER', 'SLI'], true)) {
-    $slug = strtolower($rawLegacyParam);
-    header('Location: /apply/' . $slug);
+$legacyCodes = ['STUDENT', 'PROFESSIONAL', 'INSTITUTIONAL', 'ALLY', 'ACCESSIBLE', 'PWD', 'DISABILITY'];
+if ($rawLegacyParam !== '' && in_array($rawLegacyParam, ['VOLUNTEER', 'SLI'], true)) {
+    $legacyBanner = [
+        'title' => 'Volunteer & Interpreter Onboarding Is Coordinated Directly',
+        'body'  => 'Volunteer and Indian Sign Language Interpreter (SLI) onboarding are not open through public registration. Please register as a Delegate below or contact purplefestivalgujarat@gmail.com for official coordination.',
+    ];
+} elseif ($rawLegacyParam !== '' && in_array($rawLegacyParam, $legacyCodes, true)) {
+    $legacyBanner = [
+        'title' => 'Register as a Delegate or Exhibitor for Purple Festival Gujarat 2027',
+        'body'  => 'Choose Delegate below for individual participants, students, educators, parents/caregivers, organisations, media, and allies — or choose Exhibitor to apply for an exhibition stall.',
+    ];
+} elseif ($registrationOpen && in_array($rawLegacyParam, ['ATTENDEE', 'DELEGATE'], true)) {
+    header('Location: /apply/delegate');
+    exit;
+} elseif ($registrationOpen && $rawLegacyParam === 'EXHIBITOR') {
+    header('Location: /apply/exhibitor');
     exit;
 }
 
-// Strictly 3 Primary Category Boxes in exact order: Attendee, SLI, Volunteer
+// Public Apply Now categories: strictly Delegate & Exhibitor (SLI & Volunteer removed from public Apply Now)
 $primaryBoxes = [
     [
         'code'     => 'ATTENDEE',
-        'slug'     => '/apply/attendee',
-        'title'    => 'Attendee',
-        'subtitle' => 'Free · Instant Registration ID · Visitors, Students, Delegates & Allies',
+        'slug'     => '/apply/delegate',
+        'title'    => 'Register as Delegate',
+        'subtitle' => 'Free · Registration ID & QR Pass · Participants, Students, Educators, Media & Allies',
     ],
     [
-        'code'     => 'SLI',
-        'slug'     => '/apply/sli',
-        'title'    => 'Sign Language Interpreter (SLI)',
-        'subtitle' => 'Free · Verification & Assignment · Certified, Deaf & Trainee Interpreters',
-    ],
-    [
-        'code'     => 'VOLUNTEER',
-        'slug'     => '/apply/volunteer',
-        'title'    => 'Festival Volunteer',
-        'subtitle' => 'Free · Coordinator Review · MSU Students, Alumni & Community',
+        'code'     => 'EXHIBITOR',
+        'slug'     => '/apply/exhibitor',
+        'title'    => 'Register as Exhibitor',
+        'subtitle' => 'Exhibition Stall Registration · NGO, Assistive Technology & Startup Pavilions',
     ],
 ];
 
-$pageTitle = 'Register & Apply | Purple Festival Gujarat 2027';
-$pageDescription = 'Choose your registration category — Attendee, Sign Language Interpreter (SLI), or Festival Volunteer — for Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara).';
+$pageTitle = 'Register Now | Purple Festival Gujarat 2027';
+$pageDescription = 'Register as a Delegate or Exhibitor for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara, Gujarat).';
 
 $extraHeadHtml = <<<'HTML'
 <style>
@@ -745,7 +739,7 @@ require_once __DIR__ . '/../includes/header.php';
   <div class="pfg-apply-ornament pfg-apply-ornament--right" aria-hidden="true"></div>
   <div class="pfg-apply-wrap">
     <h1 class="pfg-apply-heading">
-      What type of registration are you interested in for Purple Fest Gujarat?
+      Register for Purple Festival Gujarat 2027
     </h1>
 
     <?php if ($legacyBanner !== null): ?>
@@ -759,7 +753,7 @@ require_once __DIR__ . '/../includes/header.php';
       <div role="status" aria-live="polite" class="pfg-apply-banner">
         <h2 class="pfg-apply-banner-title">Public Registration Is Currently Closed</h2>
         <p class="pfg-apply-banner-body">
-          Registration for Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara) is not yet open. Please check back once registration opens or contact <a href="mailto:purplefestivalgujarat@gmail.com" style="font-weight:700;text-decoration:underline;">purplefestivalgujarat@gmail.com</a>.
+          Registration for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara) is not yet open. Please check back once registration opens or contact <a href="mailto:purplefestivalgujarat@gmail.com" style="font-weight:700;text-decoration:underline;">purplefestivalgujarat@gmail.com</a>.
         </p>
       </div>
     <?php endif; ?>
@@ -809,12 +803,12 @@ require_once __DIR__ . '/../includes/header.php';
       </a>
     </div>
 
-    <aside aria-label="Accessibility and Secretariat Information" class="pfg-apply-note">
+    <aside aria-label="Registration and Secretariat Information" class="pfg-apply-note">
       <p>
-        <strong>Accessibility included in every category:</strong> All three forms contain our confidential Accessibility &amp; Reasonable Accommodations section (ISL, tactile interpretation, Braille, large print, wheelchair seating/charging, sighted guide, quiet space, live captions, escort support, and more) — no medical diagnosis required.
+        Delegate registration is free and issues an official <strong>Registration ID</strong> and event-day <strong>QR pass</strong> for check-in at Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara).
       </p>
       <p>
-        Registration is free and issues an official <strong>Registration ID</strong> for manual check-in at the Vadodara Registration Desk (21–23 January 2027). For performers, exhibition stalls, sponsorships, or speaker nominations, email <a href="mailto:purplefestivalgujarat@gmail.com">purplefestivalgujarat@gmail.com</a>.
+        Organisations, startups, and assistive technology innovators can apply for a pavilion stall through <strong>Register as Exhibitor</strong> above. For other inquiries, email <a href="mailto:purplefestivalgujarat@gmail.com">purplefestivalgujarat@gmail.com</a>.
       </p>
     </aside>
   </div>

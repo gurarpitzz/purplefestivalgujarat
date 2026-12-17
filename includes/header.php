@@ -17,7 +17,7 @@ SVG;
 }
 
 $siteUrl = defined('APP_URL') ? rtrim((string)APP_URL, '/') : 'https://purplefestivalgujarat.com';
-$defaultTitle = 'Purple Festival Gujarat 2027 | Inclusion, celebrated.';
+$defaultTitle = 'Purple Festival Gujarat 2027 | Celebrating Ability, Building an Inclusive Gujarat';
 $resolvedTitle = isset($pageTitle) && trim((string)$pageTitle) !== ''
     ? (str_contains((string)$pageTitle, 'Purple Festival Gujarat 2027')
         ? (string)$pageTitle
@@ -26,7 +26,7 @@ $resolvedTitle = isset($pageTitle) && trim((string)$pageTitle) !== ''
 
 $resolvedDescription = isset($pageDescription) && trim((string)$pageDescription) !== ''
     ? (string)$pageDescription
-    : "Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara, Gujarat) — India's landmark festival of inclusion, human dignity, assistive technology, Paralympic sport, and universal design across all 21 Benchmark Disabilities (RPwD Act 2016).";
+    : 'Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara, Gujarat) — Celebrating Ability, Building an Inclusive Gujarat across all 21 Benchmark Disabilities under the RPwD Act 2016.';
 
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $normalizedPath = rtrim($requestPath, '/') ?: '/';
@@ -63,7 +63,7 @@ $resolvedRobots = isset($pageRobots) && trim((string)$pageRobots) !== ''
         ? 'noindex, nofollow, noarchive'
         : 'index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1');
 
-$defaultKeywords = 'Purple Festival Gujarat 2027, PurpleFest Gujarat 2027, PurpleFest Vadodara 2027, Gujarat Disability Inclusion Festival 2027, 21–23 January 2027, Disability Inclusion India 2027, Accessibility India, RPwD Act 2016, 21 Benchmark Disabilities, Para Sports Championships Gujarat 2027, Assistive Technology Expo 2027, Inclusive Education NEP 2020, Viksit Bharat 2047, Indian Sign Language, Sama Indoor Stadium Vadodara, MSU Baroda';
+$defaultKeywords = 'Purple Festival Gujarat 2027, PurpleFest Gujarat 2027, PurpleFest Vadodara 2027, Gujarat Disability Inclusion Festival 2027, 28–30 January 2027, Disability Inclusion India 2027, Accessibility India, RPwD Act 2016, 21 Benchmark Disabilities, Sports Championships Gujarat 2027, Assistive Technology Expo 2027, Inclusive Education NEP 2020, Viksit Bharat 2047, Indian Sign Language, Sama Indoor Stadium Vadodara, MSU Baroda';
 $resolvedKeywords = isset($pageKeywords) && trim((string)$pageKeywords) !== ''
     ? trim((string)$pageKeywords) . ', ' . $defaultKeywords
     : $defaultKeywords;
@@ -73,7 +73,7 @@ $ogImage = isset($pageOgImage) && trim((string)$pageOgImage) !== ''
     : $siteUrl . '/assets/logos/purple-festival.jpg';
 $ogImageAlt = isset($pageOgImageAlt) && trim((string)$pageOgImageAlt) !== ''
     ? (string)$pageOgImageAlt
-    : 'Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara) — Inclusion, celebrated.';
+    : 'Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara) — Celebrating Ability, Building an Inclusive Gujarat.';
 
 // Safely resolve authenticated state and session-bound CSRF token for header/footer navigation
 $pfgHeaderUser = null;
@@ -156,10 +156,10 @@ $defaultSchemaGraphItems = [
         '@id' => $siteUrl . '/#festival-2027',
         'name' => 'Purple Festival Gujarat 2027',
         'alternateName' => ['PurpleFest Gujarat 2027', 'PurpleFest Vadodara 2027'],
-        'description' => "Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara) — India's landmark festival of inclusion, human dignity, assistive technology, Paralympic sport, and universal design across all 21 Benchmark Disabilities under the RPwD Act 2016.",
+        'description' => 'Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara) — Celebrating Ability, Building an Inclusive Gujarat across all 21 Benchmark Disabilities under the RPwD Act 2016.',
         'url' => $siteUrl . '/',
-        'startDate' => '2027-01-21T09:00:00+05:30',
-        'endDate' => '2027-01-23T21:00:00+05:30',
+        'startDate' => '2027-01-28T09:00:00+05:30',
+        'endDate' => '2027-01-30T21:00:00+05:30',
         'eventStatus' => 'https://schema.org/EventScheduled',
         'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
         'isAccessibleForFree' => true,

@@ -43,7 +43,7 @@ if ($footerNavState === 'ADMIN') {
               </div>
             </div>
             <p class="max-w-sm text-sm leading-relaxed text-[#B6A1C8]">
-              Celebrating accessibility, inclusion and diversity.
+              Celebrating Ability, Building an Inclusive Gujarat.
             </p>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-[#E8DFF0]/85">
               <span class="inline-flex items-center gap-1.5">
@@ -53,7 +53,7 @@ if ($footerNavState === 'ADMIN') {
                   <rect width="18" height="18" x="3" y="4" rx="2" />
                   <path d="M3 10h18" />
                 </svg>
-                21–23 January 2027
+                28–30 January 2027
               </span>
               <span class="inline-flex items-center gap-1.5">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-[#099F9F]" aria-hidden="true">

@@ -21,6 +21,9 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/config.php';
+if (is_file(__DIR__ . '/qr-matrix.php')) {
+    require_once __DIR__ . '/qr-matrix.php';
+}
 
 if (!function_exists('pfgGetProhibitedEmailVariablePatterns')) {
     function pfgGetProhibitedEmailVariablePatterns(): array
@@ -136,7 +139,7 @@ if (!function_exists('pfgGetEmailTemplateCatalog')) {
                 'preheader'      => 'Your email is verified. You can now register as an Attendee, SLI, or Volunteer.',
                 'ctaLabel'       => 'Open Participant Portal',
                 'bodyParagraphs' => [
-                    'Welcome to Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara, Gujarat). Your account is now verified and active.',
+                    'Welcome to Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara, Gujarat). Your account is now verified and active.',
                     'You can now sign in to submit your Attendee registration, Volunteer application, or Sign Language Interpreter (SLI) application and manage any accessibility accommodations.',
                 ],
                 'restrictions'   => 'No credentials or sensitive personal disclosures',
@@ -234,7 +237,7 @@ if (!function_exists('pfgGetEmailTemplateCatalog')) {
                 'ctaLabel'       => 'View Festival Programme',
                 'bodyParagraphs' => [
                     'Your registration for Purple Festival Gujarat 2027 is confirmed under {{categoryName}}. Please save your official Registration ID shown below.',
-                    'At the venue in Vadodara (21–23 January 2027), simply quote your Registration ID or registered name at the Registration Desk for quick check-in. No website account or QR pass is required.',
+                    'At the venue in Vadodara (28–30 January 2027), present your Registration ID, registered phone number, or event-day QR pass at the Registration Desk for check-in.',
                 ],
                 'restrictions'   => 'No QR pass images or external QR URLs (D-01); no disability diagnoses or medical notes; no participant dashboard links',
             ],
@@ -637,10 +640,90 @@ if (!function_exists('pfgGetEmailTemplateCatalog')) {
                 'preheader'      => 'Keep your Registration ID {{registrationCode}} handy for the Registration Desk.',
                 'ctaLabel'       => 'View Festival Details',
                 'bodyParagraphs' => [
-                    'Purple Festival Gujarat 2027 takes place on 21–23 January 2027 in Vadodara, Gujarat. Please keep your Registration ID ({{registrationCode}}) handy to share at the Registration Desk upon arrival.',
+                    'Purple Festival Gujarat 2027 takes place on 28–30 January 2027 in Vadodara, Gujarat. Please keep your Registration ID ({{registrationCode}}) and check-in QR pass handy upon arrival.',
                     '{{reminderDetails}}',
                 ],
-                'restrictions'   => 'No QR pass instructions (D-01); accessible venue guidance only',
+                'restrictions'   => 'Accessible venue guidance only; zero disability or medical disclosures',
+            ],
+
+            // === ORGANIZER-REVIEW DRAFT TEMPLATES (30–33: Section C & Section I) ===
+            'DELEGATE_REGISTRATION_ACKNOWLEDGEMENT' => [
+                'number'         => 30,
+                'group'          => 'Attendee',
+                'recipient'      => 'Registered Delegate',
+                'triggerEvent'   => 'delegate.registration_acknowledged',
+                'triggerStatus'  => 'DRAFT_PENDING_ORGANIZER_APPROVAL',
+                'requiredVars'   => ['fullName', 'registrationCode'],
+                'optionalVars'   => ['categoryName', 'status', 'programmeUrl'],
+                'ephemeralVars'  => [],
+                'subject'        => 'Thank You for Registering ({{registrationCode}}) — Purple Festival Gujarat 2027',
+                'heading'        => 'Thank You for Registering!',
+                'preheader'      => 'Your Delegate Registration ID is {{registrationCode}} for Purple Festival Gujarat 2027 (28–30 January 2027).',
+                'ctaLabel'       => 'View Festival Programme',
+                'bodyParagraphs' => [
+                    'Thank you for registering as a Delegate for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara, Gujarat) — Celebrating Ability, Building an Inclusive Gujarat.',
+                    'Your official Registration ID is {{registrationCode}}. Please save this ID for check-in at the Registration Desk. A separate email containing the Day 1–3 festival schedule overview and your individualized check-in QR code will also be delivered to this email address.',
+                ],
+                'restrictions'   => 'Draft template prepared for organizer review (Satish Kapoor). Zero disability/medical/emergency data.',
+            ],
+            'DELEGATE_AGENDA_AND_QR' => [
+                'number'         => 31,
+                'group'          => 'Attendee',
+                'recipient'      => 'Registered Delegate',
+                'triggerEvent'   => 'delegate.agenda_and_qr_issued',
+                'triggerStatus'  => 'DRAFT_PENDING_ORGANIZER_APPROVAL',
+                'requiredVars'   => ['fullName', 'registrationCode'],
+                'optionalVars'   => ['categoryName', 'agendaSummary', 'qrToken', 'programmeUrl'],
+                'ephemeralVars'  => [],
+                'subject'        => 'Your Festival Schedule & Check-In QR Pass ({{registrationCode}}) — Purple Festival Gujarat 2027',
+                'heading'        => 'Your 3-Day Schedule & Event-Day QR Pass',
+                'preheader'      => 'Day 1–3 festival schedule overview and individualized check-in QR pass for {{registrationCode}}.',
+                'ctaLabel'       => 'View Full 3-Day Programme',
+                'bodyParagraphs' => [
+                    'Here is your individualized event-day QR pass along with the overview of events scheduled across Day 1 (Thu, 28 Jan 2027), Day 2 (Fri, 29 Jan 2027), and Day 3 (Sat, 30 Jan 2027) in Vadodara, Gujarat.',
+                    "Festival Schedule Overview (subject to final confirmation):\n{{agendaSummary}}",
+                    'Please present the QR code below, your Registration ID ({{registrationCode}}), or your registered mobile number at the Vadodara Registration Desk for smooth check-in.',
+                ],
+                'restrictions'   => 'Draft template prepared for organizer review (Satish Kapoor). Opaque HMAC QR token contains zero PII; zero disability/medical data.',
+            ],
+            'EXHIBITOR_APPLICATION_RECEIVED' => [
+                'number'         => 32,
+                'group'          => 'Exhibitor',
+                'recipient'      => 'Exhibitor Applicant',
+                'triggerEvent'   => 'exhibitor.application_received',
+                'triggerStatus'  => 'DRAFT_PENDING_ORGANIZER_APPROVAL',
+                'requiredVars'   => ['fullName', 'registrationCode'],
+                'optionalVars'   => ['categoryName', 'organizationName', 'stallCategory', 'status'],
+                'ephemeralVars'  => [],
+                'subject'        => 'Exhibitor Application Received ({{registrationCode}}) — Purple Festival Gujarat 2027',
+                'heading'        => 'Exhibitor Stall Application Received',
+                'preheader'      => 'We received your Exhibitor stall application ({{registrationCode}}) for Purple Festival Gujarat 2027.',
+                'ctaLabel'       => 'Visit Festival Website',
+                'bodyParagraphs' => [
+                    'Thank you for submitting an Exhibitor stall registration for {{organizationName}} ({{stallCategory}}) at Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara, Gujarat).',
+                    'Your reference Registration ID is {{registrationCode}}. Confirmed stall fee schedule and payment/allotment details will be communicated by the Festival Secretariat.',
+                ],
+                'restrictions'   => 'Draft template for organizer review; never displays unconfirmed prices or GST guesses.',
+            ],
+            'EXHIBITOR_PAYMENT_RECEIPT' => [
+                'number'         => 33,
+                'group'          => 'Exhibitor',
+                'recipient'      => 'Confirmed Exhibitor',
+                'triggerEvent'   => 'exhibitor.payment_receipt_issued',
+                'triggerStatus'  => 'DRAFT_PENDING_ORGANIZER_APPROVAL',
+                'requiredVars'   => ['fullName', 'registrationCode', 'receiptNumber', 'amountInr'],
+                'optionalVars'   => ['organizationName', 'providerPaymentId', 'qrToken'],
+                'ephemeralVars'  => [],
+                'subject'        => 'Payment Receipt {{receiptNumber}} ({{registrationCode}}) — Purple Festival Gujarat 2027',
+                'heading'        => 'Exhibitor Payment Confirmed & Receipt Issued',
+                'preheader'      => 'Payment receipt {{receiptNumber}} confirmed for {{registrationCode}}.',
+                'ctaLabel'       => 'View Festival Programme',
+                'bodyParagraphs' => [
+                    'We confirm receipt of your verified Exhibitor stall payment for {{organizationName}} for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara, Gujarat).',
+                    'Receipt Number: {{receiptNumber}} | Verified Amount: INR {{amountInr}} | Payment Reference: {{providerPaymentId}}.',
+                    'Please keep this receipt and your check-in QR pass below for event-day exhibitor desk verification.',
+                ],
+                'restrictions'   => 'Sent strictly after server-side Razorpay payment verification (CAPTURED).',
             ],
         ];
     }
@@ -747,7 +830,7 @@ if (!function_exists('pfgRenderEmailTemplate')) {
             $ctaUrl = pfgValidateSafeUrl((string)$vars['staffLoginUrl'], false) ?? ($baseSiteUrl . '/staff/login');
         } elseif (in_array($resolvedCode, ['ACCESSIBILITY_REQUEST_RECEIVED', 'ACCESSIBILITY_ARRANGEMENT_UPDATED'], true)) {
             $ctaUrl = pfgValidateSafeUrl((string)$vars['accessibilityUrl'], false) ?? ($baseSiteUrl . '/accessibility');
-        } elseif (in_array($resolvedCode, ['ATTENDEE_REGISTRATION_CONFIRMED', 'PROGRAMME_CHANGE_NOTICE', 'VOLUNTEER_APPLICATION_APPROVED', 'VOLUNTEER_ASSIGNMENT_CREATED', 'VOLUNTEER_ASSIGNMENT_UPDATED', 'SLI_APPLICATION_APPROVED', 'SLI_ASSIGNMENT_CREATED', 'SLI_ASSIGNMENT_UPDATED'], true)) {
+        } elseif (in_array($resolvedCode, ['ATTENDEE_REGISTRATION_CONFIRMED', 'DELEGATE_REGISTRATION_ACKNOWLEDGEMENT', 'DELEGATE_AGENDA_AND_QR', 'EXHIBITOR_PAYMENT_RECEIPT', 'PROGRAMME_CHANGE_NOTICE', 'VOLUNTEER_APPLICATION_APPROVED', 'VOLUNTEER_ASSIGNMENT_CREATED', 'VOLUNTEER_ASSIGNMENT_UPDATED', 'SLI_APPLICATION_APPROVED', 'SLI_ASSIGNMENT_CREATED', 'SLI_ASSIGNMENT_UPDATED'], true)) {
             $ctaUrl = pfgValidateSafeUrl((string)$vars['programmeUrl'], false) ?? ($baseSiteUrl . '/programme');
         } else {
             $ctaUrl = pfgValidateSafeUrl((string)$vars['websiteUrl'], false) ?? ($baseSiteUrl . '/');
@@ -764,7 +847,7 @@ if (!function_exists('pfgRenderEmailTemplate')) {
         $statusDisplay = isset($vars['status']) ? trim((string)$vars['status']) : '';
         $supportEmail = defined('NOTIFICATION_SUPPORT_EMAIL') ? (string)NOTIFICATION_SUPPORT_EMAIL : 'purplefestivalgujarat@gmail.com';
         $festivalName = defined('FESTIVAL_NAME') ? (string)FESTIVAL_NAME : 'Purple Festival Gujarat 2027';
-        $festivalDates = defined('FESTIVAL_DATES_DISPLAY') ? (string)FESTIVAL_DATES_DISPLAY : '21–23 January 2027';
+        $festivalDates = defined('FESTIVAL_DATES_DISPLAY') ? (string)FESTIVAL_DATES_DISPLAY : '28–30 January 2027';
         $festivalLoc = defined('FESTIVAL_LOCATION_DISPLAY') ? (string)FESTIVAL_LOCATION_DISPLAY : 'Vadodara, Gujarat';
 
         // Build body paragraphs (HTML-escaped + plain text)
@@ -836,6 +919,25 @@ if (!function_exists('pfgRenderEmailTemplate')) {
             }
         }
 
+        // Optional individualized self-hosted QR Pass block (opaque HMAC token, zero PII, zero external API)
+        $qrHtml = '';
+        $qrText = '';
+        $qrTokenVal = isset($vars['qrToken']) ? trim((string)$vars['qrToken']) : '';
+        if ($qrTokenVal !== '' && function_exists('pfgGenerateQrSvg')) {
+            try {
+                $inlineSvg = pfgGenerateQrSvg($qrTokenVal, 196, '#17151C', '#FFFFFF');
+                $qrHtml = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;background-color:#FFFFFF;border:2px solid #5B2A86;border-radius:10px;">'
+                    . '<tr><td align="center" style="padding:18px 20px;">'
+                    . '<p style="margin:0 0 10px 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#5B2A86;">Event-Day Check-In QR Pass</p>'
+                    . '<div style="display:inline-block;padding:8px;background:#FFFFFF;border:1px solid #D8CBEF;border-radius:8px;">' . $inlineSvg . '</div>'
+                    . '<p style="margin:10px 0 0 0;font-size:13px;line-height:1.5;color:#4A3F63;">Scan at the Vadodara Registration Desk or quote Registration ID <strong>' . $esc($regCode) . '</strong> / your registered phone number.</p>'
+                    . '</td></tr></table>';
+                $qrText = "\n\nEvent-Day Check-In QR Token: {$qrTokenVal}\n(Or present Registration ID {$regCode} or your registered phone number at the Registration Desk.)";
+            } catch (Throwable $qrRenderErr) {
+                // Skip QR block gracefully if payload invalid
+            }
+        }
+
         // Accessible high-contrast CTA button (10.2:1 contrast ratio) + plain URL fallback
         $ctaHtml = '';
         $ctaText = '';
@@ -880,6 +982,7 @@ if (!function_exists('pfgRenderEmailTemplate')) {
             . '<p style="margin:0 0 16px 0;font-size:16px;line-height:1.6;color:#1E1B26;">Dear <strong>' . $esc($fullName) . '</strong>,</p>'
             . implode("\n", $bodyHtmlBlocks)
             . $regCardHtml
+            . $qrHtml
             . $dutyHtml
             . $ctaHtml
             . '</td></tr>'
@@ -903,6 +1006,7 @@ if (!function_exists('pfgRenderEmailTemplate')) {
             . "Dear {$fullName},\n\n"
             . implode("\n\n", $bodyTextBlocks)
             . $regCardText
+            . $qrText
             . $dutyText
             . $ctaText
             . "\n\n---\n"

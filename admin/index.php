@@ -154,7 +154,7 @@ function h_admin(string $val): string
           <div>
             <h2 id="admin-active-tab-title" tabindex="-1" class="text-lg font-bold text-[#1B1724]">Overview &amp; Analytics</h2>
             <p class="text-xs text-[#645C75]">
-              Vadodara, Gujarat • 21–23 January 2027 • Live Database Telemetry
+              Vadodara, Gujarat • 28–30 January 2027 • Live Database Telemetry
             </p>
           </div>
         </div>

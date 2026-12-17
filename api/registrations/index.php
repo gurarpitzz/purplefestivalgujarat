@@ -28,6 +28,8 @@ require_once dirname(__DIR__, 2) . '/includes/database.php';
 require_once dirname(__DIR__, 2) . '/includes/auth.php';
 require_once dirname(__DIR__, 2) . '/includes/registration-validators.php';
 require_once dirname(__DIR__, 2) . '/includes/application-lifecycle.php';
+require_once dirname(__DIR__, 2) . '/includes/qr-service.php';
+require_once dirname(__DIR__, 2) . '/includes/razorpay-service.php';
 require_once dirname(__DIR__, 2) . '/includes/notification-service.php';
 
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
@@ -45,6 +47,15 @@ if (!function_exists('pfgRegColumnExists')) {
             return $cache[$k];
         }
         try {
+            if ($pdo instanceof PfgPdo && $pdo->isSqlite) {
+                $st = $pdo->query('PRAGMA table_info(' . $table . ')');
+                foreach ($st ? ($st->fetchAll(PDO::FETCH_ASSOC) ?: []) : [] as $col) {
+                    if (strcasecmp((string)($col['name'] ?? ''), $column) === 0) {
+                        return $cache[$k] = true;
+                    }
+                }
+                return $cache[$k] = false;
+            }
             $st = $pdo->prepare(
                 'SELECT COUNT(*) FROM information_schema.COLUMNS
                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t AND COLUMN_NAME = :c'
@@ -54,6 +65,76 @@ if (!function_exists('pfgRegColumnExists')) {
         } catch (Throwable $e) {
             return $cache[$k] = false;
         }
+    }
+}
+
+if (!function_exists('pfgEnsureExhibitorTableForSqlite')) {
+    function pfgEnsureExhibitorTableForSqlite(PDO $pdo): void
+    {
+        if (!($pdo instanceof PfgPdo && $pdo->isSqlite)) {
+            return;
+        }
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS exhibitor_applications (
+                id TEXT PRIMARY KEY,
+                registration_id TEXT NOT NULL UNIQUE,
+                stall_category TEXT NOT NULL,
+                exhibition_description TEXT NOT NULL,
+                word_count INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        ");
+    }
+}
+
+if (!function_exists('pfgBuildAgendaSummaryForEmail')) {
+    /**
+     * Builds an honest Day 1–3 schedule summary from published DB programme items.
+     * Never invents sessions; marks unconfirmed days cleanly as TBC.
+     */
+    function pfgBuildAgendaSummaryForEmail(PDO $pdo): string
+    {
+        $dayHeaders = [
+            1 => 'Day 1 — Thu, 28 Jan 2027',
+            2 => 'Day 2 — Fri, 29 Jan 2027',
+            3 => 'Day 3 — Sat, 30 Jan 2027',
+        ];
+        $byDay = [1 => [], 2 => [], 3 => []];
+        try {
+            $stmt = $pdo->query("
+                SELECT day_number, time_slot, title, venue_name
+                FROM programme_items
+                WHERE status IN ('PUBLISHED', 'CONFIRMED')
+                ORDER BY day_number ASC, display_order ASC
+                LIMIT 30
+            ");
+            if ($stmt) {
+                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+                    $dn = (int)($row['day_number'] ?? 0);
+                    if (isset($byDay[$dn])) {
+                        $slot = trim((string)($row['time_slot'] ?? 'TBC'));
+                        $title = trim((string)($row['title'] ?? ''));
+                        $venue = trim((string)($row['venue_name'] ?? ''));
+                        if ($title !== '') {
+                            $byDay[$dn][] = $slot . ' — ' . $title . ($venue !== '' ? ' (' . $venue . ')' : '');
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // Fall back safely to TBC note
+        }
+
+        $lines = [];
+        foreach ($dayHeaders as $dn => $label) {
+            if (!empty($byDay[$dn])) {
+                $lines[] = $label . ': ' . implode('; ', array_slice($byDay[$dn], 0, 4));
+            } else {
+                $lines[] = $label . ': Final session timings & venues TBC (updates will be published on the festival website).';
+            }
+        }
+        return implode("\n", $lines);
     }
 }
 
@@ -83,7 +164,7 @@ try {
             FROM registration_categories
             WHERE edition_id = :eid
               AND is_active = 1
-              AND UPPER(code) IN ('ATTENDEE', 'VOLUNTEER', 'SLI')
+              AND UPPER(code) IN ('ATTENDEE', 'EXHIBITOR')
             ORDER BY display_order ASC
         ");
         $catStmt->execute([':eid' => $editionId]);
@@ -165,16 +246,19 @@ try {
             jsonResponse(['error' => 'Unable to process submission. Please check the form and try again.'], 400);
         }
 
-        // 5. Enforce strictly 3 primary categories
+        // 5. Enforce strictly 2 public categories (Delegate/ATTENDEE and EXHIBITOR; SLI & VOLUNTEER are closed publicly)
         $categoryCode = strtoupper(trim((string)($body['categoryCode'] ?? $body['category_code'] ?? '')));
+        if ($categoryCode === 'DELEGATE') {
+            $categoryCode = 'ATTENDEE';
+        }
         if (!in_array($categoryCode, PFG_PRIMARY_CATEGORIES, true)) {
             jsonResponse([
-                'error'  => 'Only Attendee, Sign Language Interpreter (SLI), and Festival Volunteer categories are open for registration.',
-                'errors' => ['categoryCode' => 'Please select Attendee, Volunteer, or Sign Language Interpreter (SLI).'],
+                'error'  => 'Public registration is open for Delegate and Exhibitor categories only. Volunteer and Sign Language Interpreter (SLI) onboarding are coordinated internally by the Festival Secretariat.',
+                'errors' => ['categoryCode' => 'Please select Delegate or Exhibitor.'],
             ], 400);
         }
 
-        // Load active category configuration & enforce registration window
+        // Load active category configuration (auto-ensure EXHIBITOR row exists on SQLite dev DB if absent)
         $catStmt = $pdo->prepare('
             SELECT id, code, name, fee_amount_inr, requires_approval, is_active, opens_at, closes_at
             FROM registration_categories
@@ -183,6 +267,24 @@ try {
         ');
         $catStmt->execute([':eid' => $editionId, ':code' => $categoryCode]);
         $categoryRow = $catStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$categoryRow && $categoryCode === 'EXHIBITOR') {
+            $exhCatId = uuid4();
+            $pdo->prepare("
+                INSERT INTO registration_categories
+                (id, edition_id, code, name, description, requires_approval, requires_payment, fee_amount_inr, is_active, display_order, created_at)
+                VALUES (:id, :eid, 'EXHIBITOR', 'Exhibitor', 'Exhibition stall registration for NGO, Assistive Technology, and Startup pavilions.', 0, 0, 0, 1, 2, :now)
+            ")->execute([':id' => $exhCatId, ':eid' => $editionId, ':now' => nowSql()]);
+            $categoryRow = [
+                'id'                => $exhCatId,
+                'code'              => 'EXHIBITOR',
+                'name'              => 'Exhibitor',
+                'fee_amount_inr'    => 0,
+                'requires_approval' => 0,
+                'is_active'         => 1,
+                'opens_at'          => null,
+                'closes_at'         => null,
+            ];
+        }
         if (!$categoryRow || empty($categoryRow['is_active'])) {
             jsonResponse(['error' => 'This registration category is not currently available.'], 400);
         }
@@ -308,21 +410,35 @@ try {
             }
         }
 
-        // 9. Determine initial status (strictly per approved category policy)
-        $requiresApproval = !empty($categoryRow['requires_approval']) || in_array($categoryCode, ['VOLUNTEER', 'SLI'], true);
-        $initialStatus = $requiresApproval ? 'SUBMITTED' : 'CONFIRMED';
+        // 9. Determine initial status & payment state
+        $razorpayCfg = $categoryCode === 'EXHIBITOR' ? pfgGetExhibitorPricingConfig($pdo) : ['enabled' => false, 'pricing' => []];
+        $stallCatForFee = $categoryCode === 'EXHIBITOR' ? (string)($data['categoryData']['stallCategory'] ?? '') : '';
+        $exhibitorNeedsOnlinePayment = ($categoryCode === 'EXHIBITOR'
+            && !empty($razorpayCfg['enabled'])
+            && !empty($razorpayCfg['pricing'][$stallCatForFee]['amountInr']));
+
+        if ($categoryCode === 'EXHIBITOR') {
+            $initialStatus = $exhibitorNeedsOnlinePayment ? 'SUBMITTED' : 'SUBMITTED';
+            $initialPaymentStatus = $exhibitorNeedsOnlinePayment ? 'PENDING' : 'NOT_REQUIRED';
+        } else {
+            $requiresApproval = !empty($categoryRow['requires_approval']);
+            $initialStatus = $requiresApproval ? 'SUBMITTED' : 'CONFIRMED';
+            $initialPaymentStatus = 'NOT_REQUIRED';
+        }
 
         // 10. Atomic Registration ID allocation & single-transaction persistence (user_id = NULL everywhere)
         $now = nowSql();
         $regId = uuid4();
         $registrationCode = '';
         $primaryQueueId = null;
-        $accommQueueId = null;
-        $hasAccomm = !empty($data['accessibility']['accommodationTypes'])
-            || $data['accessibility']['accommodationFreeText'] !== ''
-            || $data['accessibility']['escortAccompanying'];
+        $agendaQueueId = null;
+        $qrPassOut = null;
+        $hasEscort = (bool)$data['accessibility']['escortAccompanying'];
 
         $hasPrefLangCol = pfgRegColumnExists($pdo, 'registrations', 'preferred_language');
+        if ($categoryCode === 'EXHIBITOR') {
+            pfgEnsureExhibitorTableForSqlite($pdo);
+        }
 
         $pdo->beginTransaction();
         try {
@@ -341,7 +457,7 @@ try {
                         submitted_at, created_at, updated_at
                     ) VALUES (
                         :id, :code, :ikey, :eid, NULL,
-                        :cat_id, :cat_code, :status, 'NOT_REQUIRED', 'UNASSIGNED',
+                        :cat_id, :cat_code, :status, :pay_status, 'UNASSIGNED',
                         :full_name, :email, :phone, :country, :pref_lang, :city, :state,
                         :occupation, :org, :desig,
                         :pwd, :days, :tracks,
@@ -358,6 +474,7 @@ try {
                     ':cat_id'    => (string)$categoryRow['id'],
                     ':cat_code'  => $categoryCode,
                     ':status'    => $initialStatus,
+                    ':pay_status'=> $initialPaymentStatus,
                     ':full_name' => $data['fullName'],
                     ':email'     => $normEmail,
                     ':phone'     => $data['phone'],
@@ -389,7 +506,7 @@ try {
                         submitted_at, created_at, updated_at
                     ) VALUES (
                         :id, :code, :ikey, :eid, NULL,
-                        :cat_id, :cat_code, :status, 'NOT_REQUIRED', 'UNASSIGNED',
+                        :cat_id, :cat_code, :status, :pay_status, 'UNASSIGNED',
                         :full_name, :email, :phone, :country, :city, :state,
                         :occupation, :org, :desig,
                         :pwd, :days, :tracks,
@@ -406,6 +523,7 @@ try {
                     ':cat_id'    => (string)$categoryRow['id'],
                     ':cat_code'  => $categoryCode,
                     ':status'    => $initialStatus,
+                    ':pay_status'=> $initialPaymentStatus,
                     ':full_name' => $data['fullName'],
                     ':email'     => $normEmail,
                     ':phone'     => $data['phone'],
@@ -464,10 +582,26 @@ try {
                     ':tmode'      => $cd['travelMode'],
                     ':lodging'    => $cd['lodgingNeeded'] ? 1 : 0,
                     ':acc_room'   => $cd['accessibleRoomNeeded'] ? 1 : 0,
-                    ':acc_cnt'    => $cd['accompanyingCount'],
+                    ':acc_cnt'    => (int)($cd['accompanyingCount'] ?? 0),
                     ':food'       => $cd['foodPreference'],
                     ':diet_enc'   => pfgEncryptSensitiveValue($cd['dietaryRequirements']),
                     ':now'        => $now,
+                ]);
+            } elseif ($categoryCode === 'EXHIBITOR') {
+                $cd = $data['categoryData'];
+                $pdo->prepare("
+                    INSERT INTO exhibitor_applications (
+                        id, registration_id, stall_category, exhibition_description, word_count, created_at, updated_at
+                    ) VALUES (
+                        :id, :rid, :stall_cat, :exh_desc, :word_cnt, :now, :now
+                    )
+                ")->execute([
+                    ':id'        => uuid4(),
+                    ':rid'       => $regId,
+                    ':stall_cat' => $cd['stallCategory'],
+                    ':exh_desc'  => $cd['exhibitionDescription'],
+                    ':word_cnt'  => (int)$cd['wordCount'],
+                    ':now'       => $now,
                 ]);
             } elseif ($categoryCode === 'VOLUNTEER') {
                 $cd = $data['categoryData'];
@@ -592,28 +726,22 @@ try {
                 }
             }
 
-            // Persist accommodation request (user_id = NULL, encrypted free-text & escort name)
-            if ($hasAccomm) {
-                $encFreeText = pfgEncryptSensitiveValue($acc['accommodationFreeText']);
+            // Persist escort / personal assistant record only when indicated (encrypted escort name)
+            if ($hasEscort) {
                 $encEscort = pfgEncryptSensitiveValue($acc['escortName']);
-                $firstCode = !empty($acc['accommodationTypes']) ? (string)$acc['accommodationTypes'][0] : 'OTHER';
                 $pdo->prepare("
                     INSERT INTO accommodation_requests (
                         id, registration_id, user_id, accommodation_code, selected_types,
                         free_text_details, escort_accompanying, escort_name_encrypted,
                         status, created_at, updated_at
                     ) VALUES (
-                        :id, :rid, NULL, :acode, :stypes,
-                        :ftext, :escort, :escort_name,
+                        :id, :rid, NULL, 'ESCORT', '[]',
+                        NULL, 1, :escort_name,
                         'REQUESTED', :now, :now
                     )
                 ")->execute([
                     ':id'          => uuid4(),
                     ':rid'         => $regId,
-                    ':acode'       => $firstCode,
-                    ':stypes'      => jsonEncode($acc['accommodationTypes']),
-                    ':ftext'       => $encFreeText,
-                    ':escort'      => $acc['escortAccompanying'] ? 1 : 0,
                     ':escort_name' => $encEscort,
                     ':now'         => $now,
                 ]);
@@ -656,52 +784,71 @@ try {
                 $initialStatus,
                 null,
                 'APPLICANT',
-                $requiresApproval
-                    ? "Public accountless {$categoryCode} application submitted."
-                    : 'Public accountless Attendee registration submitted and confirmed.',
+                $categoryCode === 'EXHIBITOR'
+                    ? 'Public Exhibitor stall registration submitted.'
+                    : 'Public Delegate registration submitted and confirmed.',
                 null
             );
 
-            // Enqueue transactional confirmation / acknowledgement email (recipientUserId = NULL, createInApp = false)
-            $primaryTemplate = match ($categoryCode) {
-                'VOLUNTEER' => 'VOLUNTEER_APPLICATION_RECEIVED',
-                'SLI'       => 'SLI_APPLICATION_RECEIVED',
-                default     => 'ATTENDEE_REGISTRATION_CONFIRMED',
-            };
+            // Issue cryptographic opaque QR credential for confirmed Delegate registrations
+            $issuedQrToken = '';
+            if ($initialStatus === 'CONFIRMED' && in_array($initialPaymentStatus, ['NOT_REQUIRED', 'CAPTURED'], true)) {
+                try {
+                    $qrRes = issueCredentialForRegistration($pdo, $regId, null);
+                    $issuedQrToken = (string)($qrRes['rawToken'] ?? '');
+                    $qrPassOut = [
+                        'credentialCode' => (string)($qrRes['credentialCode'] ?? $registrationCode),
+                        'token'          => $issuedQrToken,
+                    ];
+                } catch (Throwable $qrErr) {
+                    error_log('[/api/registrations] QR credential issuance warning: ' . $qrErr->getMessage());
+                }
+            }
+
+            // Enqueue transactional acknowledgement email + Day 1–3 agenda & QR email (draft templates pending organizer sign-off)
+            $displayCatLabel = $categoryCode === 'EXHIBITOR' ? 'Exhibitor' : 'Delegate';
+            $primaryTemplate = $categoryCode === 'EXHIBITOR'
+                ? 'EXHIBITOR_APPLICATION_RECEIVED'
+                : 'DELEGATE_REGISTRATION_ACKNOWLEDGEMENT';
+
             $qPrimary = pfgEnqueueNotification($pdo, [
                 'to'              => $normEmail,
                 'templateCode'    => $primaryTemplate,
                 'variables'       => [
                     'fullName'         => $data['fullName'],
                     'registrationCode' => $registrationCode,
-                    'categoryName'     => (string)$categoryRow['name'],
+                    'categoryName'     => $displayCatLabel,
                     'status'           => $initialStatus,
+                    'organizationName' => (string)($data['organizationName'] ?? ''),
+                    'stallCategory'    => $categoryCode === 'EXHIBITOR' ? (string)($data['categoryData']['stallCategoryLabel'] ?? '') : '',
                 ],
                 'recipientUserId' => null,
                 'entityType'      => 'registration',
                 'entityId'        => $regId,
-                'idempotencyKey'  => 'reg-submit:' . $regId . ':' . $primaryTemplate,
+                'idempotencyKey'  => 'reg-ack:' . $regId . ':' . $primaryTemplate,
                 'createInApp'     => false,
             ]);
             $primaryQueueId = (string)($qPrimary['queueId'] ?? '');
 
-            // Enqueue privacy-safe accessibility acknowledgement email if accommodations requested
-            if ($hasAccomm) {
-                $qAccomm = pfgEnqueueNotification($pdo, [
+            if ($categoryCode === 'ATTENDEE' && $initialStatus === 'CONFIRMED') {
+                $agendaSummary = pfgBuildAgendaSummaryForEmail($pdo);
+                $qAgenda = pfgEnqueueNotification($pdo, [
                     'to'              => $normEmail,
-                    'templateCode'    => 'ACCESSIBILITY_REQUEST_RECEIVED',
+                    'templateCode'    => 'DELEGATE_AGENDA_AND_QR',
                     'variables'       => [
-                        'fullName'           => $data['fullName'],
-                        'registrationCode'   => $registrationCode,
-                        'accommodationCount' => (string)count($acc['accommodationTypes']),
+                        'fullName'         => $data['fullName'],
+                        'registrationCode' => $registrationCode,
+                        'categoryName'     => $displayCatLabel,
+                        'agendaSummary'    => $agendaSummary,
+                        'qrToken'          => $issuedQrToken,
                     ],
                     'recipientUserId' => null,
                     'entityType'      => 'registration',
                     'entityId'        => $regId,
-                    'idempotencyKey'  => 'reg-accomm:' . $regId,
+                    'idempotencyKey'  => 'reg-agenda-qr:' . $regId,
                     'createInApp'     => false,
                 ]);
-                $accommQueueId = (string)($qAccomm['queueId'] ?? '');
+                $agendaQueueId = (string)($qAgenda['queueId'] ?? '');
             }
 
             $pdo->commit();
@@ -742,22 +889,48 @@ try {
             throw $txErr;
         }
 
+        // Optional Razorpay order creation ONLY when Exhibitor pricing & credentials are explicitly configured
+        $paymentOrderOut = null;
+        $paymentNotice = null;
+        if ($categoryCode === 'EXHIBITOR') {
+            if ($exhibitorNeedsOnlinePayment) {
+                try {
+                    $ordRes = pfgCreateRazorpayOrder($pdo, [
+                        'id'                => $regId,
+                        'registration_code' => $registrationCode,
+                    ], $stallCatForFee);
+                    if (!empty($ordRes['created'])) {
+                        $paymentOrderOut = [
+                            'orderId'         => $ordRes['orderId'],
+                            'providerOrderId' => $ordRes['providerOrderId'],
+                            'keyId'           => $ordRes['keyId'],
+                            'amountInr'       => $ordRes['amountInr'],
+                            'amountPaise'     => $ordRes['amountPaise'],
+                            'currency'        => $ordRes['currency'],
+                        ];
+                    } else {
+                        $paymentNotice = (string)($ordRes['message'] ?? '');
+                    }
+                } catch (Throwable $rzpErr) {
+                    error_log('[/api/registrations] Razorpay order init warning: ' . $rzpErr->getMessage());
+                    $paymentNotice = 'Your Exhibitor registration was saved, but payment gateway initialization could not complete. Please retry or contact purplefestivalgujarat@gmail.com.';
+                }
+            } else {
+                $paymentNotice = 'Your Exhibitor application has been recorded. Final category-wise stall fees, GST rules, and online Razorpay payment links will be shared by the Festival Secretariat once confirmed.';
+            }
+        }
+
         // Post-commit best-effort local file-sink dispatch (production Resend handled by cron worker)
         $emailDelivery = ['queueId' => $primaryQueueId, 'status' => 'QUEUED'];
         if (defined('MAIL_DRIVER') && MAIL_DRIVER === 'file') {
-            if ($primaryQueueId !== '') {
-                try {
-                    pfgDispatchQueuedIdNow($pdo, $primaryQueueId);
-                    $emailDelivery['status'] = 'CAPTURED_LOCAL';
-                } catch (Throwable $mailErr) {
-                    error_log('[/api/registrations] local dispatch warning: ' . $mailErr->getMessage());
-                }
-            }
-            if ($accommQueueId !== null && $accommQueueId !== '') {
-                try {
-                    pfgDispatchQueuedIdNow($pdo, $accommQueueId);
-                } catch (Throwable $mailErr) {
-                    error_log('[/api/registrations] local accomm dispatch warning: ' . $mailErr->getMessage());
+            foreach ([$primaryQueueId, $agendaQueueId] as $qid) {
+                if (is_string($qid) && $qid !== '') {
+                    try {
+                        pfgDispatchQueuedIdNow($pdo, $qid);
+                        $emailDelivery['status'] = 'CAPTURED_LOCAL';
+                    } catch (Throwable $mailErr) {
+                        error_log('[/api/registrations] local dispatch warning: ' . $mailErr->getMessage());
+                    }
                 }
             }
         }
@@ -769,32 +942,37 @@ try {
             'resourceType' => 'registration',
             'resourceId'   => $regId,
             'metadata'     => [
-                'registrationCode'  => $registrationCode,
-                'categoryCode'      => $categoryCode,
-                'status'            => $initialStatus,
-                'hasAccommodations' => $hasAccomm,
-                'accountless'       => true,
+                'registrationCode' => $registrationCode,
+                'categoryCode'     => $categoryCode,
+                'status'           => $initialStatus,
+                'paymentStatus'    => $initialPaymentStatus,
+                'hasEscort'        => $hasEscort,
+                'qrIssued'         => ($qrPassOut !== null),
+                'accountless'      => true,
             ],
         ]);
 
         jsonResponse([
-            'message'      => $initialStatus === 'CONFIRMED'
-                ? 'Your Attendee registration is confirmed. A confirmation email has been queued.'
-                : 'Your application has been submitted and is pending coordinator review. An acknowledgement email has been queued.',
-            'registration' => [
+            'message'         => $categoryCode === 'EXHIBITOR'
+                ? 'Your Exhibitor registration has been recorded.'
+                : 'Your Delegate registration is confirmed. Acknowledgement and agenda + QR emails have been queued.',
+            'registration'    => [
                 'id'               => $regId,
                 'registrationCode' => $registrationCode,
                 'categoryCode'     => $categoryCode,
-                'categoryName'     => (string)$categoryRow['name'],
+                'categoryName'     => $categoryCode === 'EXHIBITOR' ? 'Exhibitor' : 'Delegate',
                 'status'           => $initialStatus,
-                'paymentStatus'    => 'NOT_REQUIRED',
+                'paymentStatus'    => $initialPaymentStatus,
                 'assignmentStatus' => 'UNASSIGNED',
                 'attendingDays'    => $data['attendingDays'],
                 'submittedAt'      => $now,
             ],
-            'emailQueued'   => true,
-            'emailDelivery' => $emailDelivery,
-            'qrPass'        => null,
+            'emailQueued'     => true,
+            'emailDelivery'   => $emailDelivery,
+            'qrPass'          => $qrPassOut,
+            'paymentRequired' => ($paymentOrderOut !== null),
+            'paymentOrder'    => $paymentOrderOut,
+            'paymentNotice'   => $paymentNotice,
         ], 201);
     }
 

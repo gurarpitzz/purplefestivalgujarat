@@ -37,7 +37,7 @@ require_once dirname(__DIR__) . '/includes/header.php';
           Privacy Policy &amp; Data Protection Notice
         </h1>
         <p class="mt-2 text-sm text-[#4B4257]">
-          Effective for Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara, Gujarat)
+          Effective for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara, Gujarat)
         </p>
       </div>
 

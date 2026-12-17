@@ -1,28 +1,46 @@
 /**
- * Purple Festival Gujarat 2027 — Shared Accessibility & Accommodations Module JS (CAD-07)
- * Zero-framework Vanilla JS, WCAG 2.2 AA focus-preserving search & conditional disclosure.
+ * Purple Festival Gujarat 2027 — Conditional Disability Identification & Escort Module JS
+ * Zero-framework Vanilla JS, WCAG 2.2 AA focus-preserving search & strict stale-value clearing.
  */
 (function () {
   'use strict';
 
   function initSharedAccessibility(root) {
-    var container = root || document.querySelector('[data-shared-accessibility="true"]');
-    if (!container) return;
+    var scope = root || document;
+    var pwdRadios = scope.querySelectorAll('input[name="isPersonWithDisability"]');
+    var disclosurePanel = scope.querySelector('#pfg-disability-disclosure-panel');
+    var searchInput = scope.querySelector('#pfg-a11y-disability-search');
+    var searchStatus = scope.querySelector('#pfg-a11y-search-status');
+    var groupsContainer = scope.querySelector('#pfg-a11y-disability-groups');
+    var disSelfTextarea = scope.querySelector('#pfg-disability-self-desc');
+    var escortCheckbox = scope.querySelector('#pfg-escort-accompanying');
+    var escortWrap = scope.querySelector('#pfg-escort-name-wrap');
+    var escortInput = scope.querySelector('#pfg-escort-name');
 
-    var pwdRadios = container.querySelectorAll('input[name="isPersonWithDisability"]');
-    var disclosurePanel = container.querySelector('#pfg-disability-disclosure-panel');
-    var searchInput = container.querySelector('#pfg-a11y-disability-search');
-    var searchStatus = container.querySelector('#pfg-a11y-search-status');
-    var groupsContainer = container.querySelector('#pfg-a11y-disability-groups');
-    var escortCheckbox = container.querySelector('#pfg-escort-accompanying');
-    var escortWrap = container.querySelector('#pfg-escort-name-wrap');
-    var escortInput = container.querySelector('#pfg-escort-name');
+    function clearStaleDisabilityValues() {
+      if (groupsContainer) {
+        groupsContainer.querySelectorAll('input[name="disabilityCategoryCodes[]"]').forEach(function (cb) {
+          cb.checked = false;
+        });
+      }
+      if (disSelfTextarea) {
+        disSelfTextarea.value = '';
+        disSelfTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (searchInput && searchInput.value !== '') {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
 
     function syncDisabilityDisclosure() {
-      var selected = container.querySelector('input[name="isPersonWithDisability"]:checked');
-      var isYes = selected && selected.value === 'YES';
+      var selected = scope.querySelector('input[name="isPersonWithDisability"]:checked');
+      var isYes = !!(selected && selected.value === 'YES');
       if (disclosurePanel) {
         disclosurePanel.hidden = !isYes;
+      }
+      if (!isYes) {
+        clearStaleDisabilityValues();
       }
       pwdRadios.forEach(function (r) {
         if (r.value === 'YES') {
@@ -31,12 +49,14 @@
       });
     }
 
-    pwdRadios.forEach(function (radio) {
-      radio.addEventListener('change', syncDisabilityDisclosure);
-    });
-    syncDisabilityDisclosure();
+    if (pwdRadios.length > 0) {
+      pwdRadios.forEach(function (radio) {
+        radio.addEventListener('change', syncDisabilityDisclosure);
+      });
+      syncDisabilityDisclosure();
+    }
 
-    // Focus-preserving live search across the 21 RPwD disabilities
+    // Focus-preserving live search across all 21 RPwD disabilities + 22nd Other
     if (searchInput && groupsContainer) {
       var allItems = Array.prototype.slice.call(groupsContainer.querySelectorAll('[data-disability-item="true"]'));
       var allGroups = Array.prototype.slice.call(groupsContainer.querySelectorAll('[data-disability-group]'));
@@ -67,9 +87,9 @@
 
         if (searchStatus) {
           if (q === '') {
-            searchStatus.textContent = 'Showing all ' + totalCount + ' categories';
+            searchStatus.textContent = 'Showing all ' + totalCount + ' options (21 RPwD categories + Other)';
           } else {
-            searchStatus.textContent = 'Showing ' + visibleCount + ' of ' + totalCount + ' matching categories';
+            searchStatus.textContent = 'Showing ' + visibleCount + ' of ' + totalCount + ' matching options';
           }
         }
       }
@@ -92,10 +112,10 @@
     }
 
     // Live character counters
-    var counterSpans = container.querySelectorAll('[data-char-count-for]');
+    var counterSpans = scope.querySelectorAll('[data-char-count-for]');
     counterSpans.forEach(function (span) {
       var targetId = span.getAttribute('data-char-count-for');
-      var el = targetId ? container.querySelector('#' + targetId) : null;
+      var el = targetId ? scope.querySelector('#' + targetId) : null;
       if (!el) return;
       var updateCount = function () {
         span.textContent = String((el.value || '').length);
@@ -108,7 +128,7 @@
   function readPayload(formEl) {
     var root = formEl || document;
     var pwdChecked = root.querySelector('input[name="isPersonWithDisability"]:checked');
-    var isPwd = pwdChecked ? pwdChecked.value : 'PREFER_NOT_TO_SAY';
+    var isPwd = pwdChecked ? pwdChecked.value : '';
 
     var disCodes = [];
     if (isPwd === 'YES') {
@@ -120,14 +140,6 @@
     var disSelfEl = root.querySelector('textarea[name="disabilitySelfDescription"]');
     var disSelf = isPwd === 'YES' && disSelfEl ? (disSelfEl.value || '').trim() : '';
 
-    var accTypes = [];
-    root.querySelectorAll('input[name="accommodationTypes[]"]:checked').forEach(function (cb) {
-      accTypes.push(cb.value);
-    });
-
-    var accFreeEl = root.querySelector('textarea[name="accommodationFreeText"]');
-    var accFree = accFreeEl ? (accFreeEl.value || '').trim() : '';
-
     var escortCb = root.querySelector('input[name="escortAccompanying"]');
     var escortAcc = !!(escortCb && escortCb.checked);
     var escortNameEl = root.querySelector('input[name="escortName"]');
@@ -137,8 +149,8 @@
       isPersonWithDisability: isPwd,
       disabilityCategoryCodes: disCodes,
       disabilitySelfDescription: disSelf,
-      accommodationTypes: accTypes,
-      accommodationFreeText: accFree,
+      accommodationTypes: [],
+      accommodationFreeText: '',
       escortAccompanying: escortAcc,
       escortName: escortName
     };
@@ -146,34 +158,23 @@
 
   function applyPayload(formEl, data) {
     if (!formEl || !data || typeof data !== 'object') return;
-    if (data.isPersonWithDisability) {
+    if (data.isPersonWithDisability === 'YES' || data.isPersonWithDisability === 'NO') {
       var r = formEl.querySelector('input[name="isPersonWithDisability"][value="' + CSS.escape(String(data.isPersonWithDisability)) + '"]');
       if (r) {
         r.checked = true;
         r.dispatchEvent(new Event('change', { bubbles: true }));
       }
     }
-    if (Array.isArray(data.disabilityCategoryCodes)) {
+    if (data.isPersonWithDisability === 'YES' && Array.isArray(data.disabilityCategoryCodes)) {
       data.disabilityCategoryCodes.forEach(function (code) {
         var cb = formEl.querySelector('input[name="disabilityCategoryCodes[]"][value="' + CSS.escape(String(code)) + '"]');
         if (cb) cb.checked = true;
       });
     }
     var disSelfEl = formEl.querySelector('textarea[name="disabilitySelfDescription"]');
-    if (disSelfEl && typeof data.disabilitySelfDescription === 'string') {
+    if (data.isPersonWithDisability === 'YES' && disSelfEl && typeof data.disabilitySelfDescription === 'string') {
       disSelfEl.value = data.disabilitySelfDescription;
       disSelfEl.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    if (Array.isArray(data.accommodationTypes)) {
-      data.accommodationTypes.forEach(function (code) {
-        var cb = formEl.querySelector('input[name="accommodationTypes[]"][value="' + CSS.escape(String(code)) + '"]');
-        if (cb) cb.checked = true;
-      });
-    }
-    var accFreeEl = formEl.querySelector('textarea[name="accommodationFreeText"]');
-    if (accFreeEl && typeof data.accommodationFreeText === 'string') {
-      accFreeEl.value = data.accommodationFreeText;
-      accFreeEl.dispatchEvent(new Event('input', { bubbles: true }));
     }
     var escortCb = formEl.querySelector('input[name="escortAccompanying"]');
     if (escortCb && typeof data.escortAccompanying === 'boolean') {

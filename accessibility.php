@@ -8,9 +8,9 @@ if (is_file(__DIR__ . '/includes/database.php')) {
     require_once __DIR__ . '/includes/database.php';
 }
 
-$pageTitle = 'Accessibility Guide & 21 RPwD Disabilities (2027)';
-$pageDescription = "Complete venue accessibility guide, reasonable accommodation services, and all 21 specified disabilities under India's RPwD Act 2016 for Purple Festival Gujarat 2027 in Vadodara.";
-$pageKeywords = 'Purple Festival Gujarat 2027 Accessibility, 21 Specified Disabilities RPwD Act 2016, Vadodara Accessible Venues 2027, Reasonable Accommodations 2027, ISL Braille CART Gujarat 2027';
+$pageTitle = '21 Specified Disabilities (RPwD Act, 2016) & Accessibility Guide';
+$pageDescription = "Informational guide to all 21 specified disabilities under India's Rights of Persons with Disabilities (RPwD) Act, 2016 for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara).";
+$pageKeywords = 'Purple Festival Gujarat 2027 Accessibility, 21 Specified Disabilities RPwD Act 2016, Disability Inclusion Gujarat 2027';
 
 $FALLBACK_DISABILITIES = defined('RPWD_21_DISABILITIES') && is_array(RPWD_21_DISABILITIES)
     ? RPWD_21_DISABILITIES
@@ -262,28 +262,27 @@ require_once __DIR__ . '/includes/header.php';
     <div class="pfg-a11y-container pfg-a11y-hero__container">
       <div class="pfg-a11y-hero__content">
         <p class="pfg-a11y-hero__eyebrow">
-          Barrier-Free Festival Architecture
+          Rights of Persons with Disabilities (RPwD) Act, 2016
         </p>
         <h1 id="accessibility-page-title" class="pfg-a11y-hero__title">
-          Accessibility &amp; Reasonable Accommodations
+          21 Specified Disabilities Guide
         </h1>
         <p class="pfg-a11y-hero__lead">
-          Purple Festival Gujarat 2027 is engineered for dignified, independent participation
-          across physical, sensory, intellectual, neurodevelopmental, psychosocial, and
-          communication access needs. Request accommodations when you register, or email the
-          accessibility team if you have already applied.
+          Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara) celebrates ability and
+          inclusion across all 21 specified disabilities recognised under India’s Rights of Persons
+          with Disabilities (RPwD) Act, 2016.
         </p>
 
         <div class="pfg-a11y-hero__actions">
           <a href="/apply" class="pfg-a11y-btn-gold">
-            <span>Register &amp; Request Accommodations</span>
+            <span>Apply Now</span>
           </a>
           <div class="pfg-a11y-hero__secondary">
             <a
               href="mailto:<?= htmlspecialchars($officialEmail, ENT_QUOTES, 'UTF-8') ?>"
               class="pfg-a11y-hero__link"
             >
-              Email the accessibility team
+              Contact Festival Secretariat
             </a>
             <a
               href="/legal/accessibility-statement"
@@ -304,131 +303,17 @@ require_once __DIR__ . '/includes/header.php';
         <span class="pfg-a11y-toc__label">On this page:</span>
         <ul class="pfg-a11y-toc__list">
           <li>
-            <a href="#accommodation-services" class="pfg-a11y-toc__link">Accommodation services</a>
-          </li>
-          <?php if (!empty($venues)): ?>
-            <li>
-              <a href="#venue-access" class="pfg-a11y-toc__link">Venue access</a>
-            </li>
-          <?php endif; ?>
-          <li>
             <a href="#rpwd-disabilities" class="pfg-a11y-toc__link">21 RPwD disabilities</a>
           </li>
           <li>
-            <a href="#accessibility-help" class="pfg-a11y-toc__link">Accessibility desk</a>
+            <a href="#accessibility-help" class="pfg-a11y-toc__link">Contact Secretariat</a>
           </li>
         </ul>
       </nav>
     </div>
   </div>
 
-  <!-- 3. REQUESTABLE ACCOMMODATION SERVICES (WARM IVORY RULED LEDGER) -->
-  <section
-    id="accommodation-services"
-    aria-labelledby="services-heading"
-    class="pfg-a11y-support"
-  >
-    <div class="pfg-a11y-container">
-      <h2 id="services-heading" class="pfg-a11y-section-title">
-        Requestable Accommodation Services
-      </h2>
-      <p class="pfg-a11y-section-lead">
-        Select any of the following on-site and digital accommodations during registration.
-        Disability disclosure is completely optional — no medical diagnosis or certificate is
-        required to request support.
-      </p>
-
-      <div class="pfg-a11y-support__table" role="region" aria-label="Grouped accommodation services">
-        <?php foreach ($accommodationGroups as $grp):
-            if (empty($grp['items'])) {
-                continue;
-            }
-        ?>
-          <div class="pfg-a11y-support__row">
-            <h3 class="pfg-a11y-support__cat">
-              <?= htmlspecialchars($grp['title'], ENT_QUOTES, 'UTF-8') ?>
-            </h3>
-            <p class="pfg-a11y-support__items-inline">
-              <?php
-              $lastIdx = count($grp['items']) - 1;
-              foreach ($grp['items'] as $idx => $item):
-                  $label = trim((string)($item['label'] ?? ''));
-                  $desc = trim((string)($item['description'] ?? ''));
-              ?>
-                <span><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?><?php if ($desc !== ''): ?> (<?= htmlspecialchars($desc, ENT_QUOTES, 'UTF-8') ?>)<?php endif; ?></span><?php if ($idx < $lastIdx): ?><span class="pfg-a11y-support__sep" aria-hidden="true">&middot;</span><?php endif; ?>
-              <?php endforeach; ?>
-            </p>
-          </div>
-        <?php endforeach; ?>
-      </div>
-
-      <p class="pfg-a11y-support__privacy">
-        Privacy assurance: Sensitive disclosures and accommodation free-text details are
-        encrypted at rest (AES-256-GCM) and restricted to authorized Accessibility Coordinators
-        and Administrators with access audit logging.
-      </p>
-    </div>
-  </section>
-
-  <!-- 4. VENUE ACCESSIBILITY & CONFIRMATION STATUS (SOFT LAVENDER BAND) -->
-  <?php if (!empty($venues)): ?>
-    <section
-      id="venue-access"
-      aria-labelledby="venues-heading"
-      class="pfg-a11y-venues"
-    >
-      <div class="pfg-a11y-container">
-        <h2 id="venues-heading" class="pfg-a11y-section-title">
-          Venue Accessibility &amp; Confirmation Status
-        </h2>
-
-        <div class="pfg-a11y-venues__list">
-          <?php foreach ($venues as $v):
-              $statusRaw = strtoupper(trim((string)($v['confirmationStatus'] ?? '')));
-              $isConfirmed = $statusRaw === 'CONFIRMED';
-              $statusLabel = $isConfirmed ? 'Confirmed Venue' : 'Proposed / Subject to Confirmation';
-              $features = isset($v['accessibilityFeatures']) && is_array($v['accessibilityFeatures'])
-                  ? array_values(array_filter(array_map('trim', array_map('strval', $v['accessibilityFeatures']))))
-                  : [];
-          ?>
-            <article class="pfg-a11y-venues__row">
-              <div>
-                <h3 class="pfg-a11y-venues__name">
-                  <?= htmlspecialchars((string)$v['name'], ENT_QUOTES, 'UTF-8') ?>
-                </h3>
-                <?php if (!empty($v['address'])): ?>
-                  <p class="pfg-a11y-venues__address">
-                    <?= htmlspecialchars((string)$v['address'], ENT_QUOTES, 'UTF-8') ?>
-                  </p>
-                <?php endif; ?>
-              </div>
-
-              <div>
-                <span class="pfg-a11y-venues__status <?= $isConfirmed ? 'pfg-a11y-venues__status--confirmed' : 'pfg-a11y-venues__status--proposed' ?>">
-                  <?= htmlspecialchars($statusLabel, ENT_QUOTES, 'UTF-8') ?>
-                </span>
-              </div>
-
-              <div>
-                <p class="pfg-a11y-venues__features">
-                  <?= htmlspecialchars(!empty($features) ? implode(', ', $features) : 'Venue accessibility audit details forthcoming', ENT_QUOTES, 'UTF-8') ?>
-                </p>
-              </div>
-            </article>
-          <?php endforeach; ?>
-        </div>
-
-        <div class="pfg-a11y-venues__footer">
-          <a href="/programme" class="pfg-a11y-inline-link">
-            <span>View 3-day festival programme &amp; venue schedule</span>
-            <span aria-hidden="true">&rarr;</span>
-          </a>
-        </div>
-      </div>
-    </section>
-  <?php endif; ?>
-
-  <!-- 5. ALL 21 SPECIFIED DISABILITIES (RPwD ACT, 2016) -->
+  <!-- 3. ALL 21 SPECIFIED DISABILITIES (RPwD ACT, 2016) -->
   <section
     id="rpwd-disabilities"
     aria-labelledby="rpwd-heading"
@@ -437,21 +322,19 @@ require_once __DIR__ . '/includes/header.php';
   >
     <div class="pfg-a11y-container">
       <h2 id="rpwd-heading" class="pfg-a11y-section-title">
-        All 21 Specified Disabilities &amp; Tailored Supports
+        All 21 Specified Disabilities
       </h2>
       <p class="pfg-a11y-directory__act">
         Rights of Persons with Disabilities (RPwD) Act, 2016
       </p>
       <p class="pfg-a11y-section-lead">
-        Disability disclosure is always voluntary at Purple Festival Gujarat 2027. Persons with
-        disabilities are welcome in every role — attendee, volunteer, Indian Sign Language
-        interpreter, speaker, artist, or para-athlete.
+        Explore the 21 specified disability categories recognised under the RPwD Act, 2016.
       </p>
 
       <!-- Search & Category Filter Controls -->
       <div class="pfg-a11y-directory__controls">
         <label for="disability-search" class="pfg-a11y-directory__label">
-          Search disabilities or accommodations
+          Search the 21 specified disabilities
         </label>
         <div class="pfg-a11y-directory__bar">
           <div class="pfg-a11y-search">
@@ -474,7 +357,7 @@ require_once __DIR__ . '/includes/header.php';
             <input
               id="disability-search"
               type="search"
-              placeholder="Search by disability, RPwD category, or support (e.g., Braille, ISL, sensory)..."
+              placeholder="Search by disability or RPwD category..."
               class="pfg-a11y-search__input"
               autocomplete="off"
             />
@@ -582,12 +465,6 @@ require_once __DIR__ . '/includes/header.php';
               <p class="pfg-a11y-dis-desc">
                 <?= htmlspecialchars((string)$dItem['description'], ENT_QUOTES, 'UTF-8') ?>
               </p>
-              <?php if (!empty($accommList)): ?>
-                <p class="pfg-a11y-dis-support">
-                  <strong>Festival support:</strong>
-                  <?= htmlspecialchars(implode(' · ', $accommList), ENT_QUOTES, 'UTF-8') ?>.
-                </p>
-              <?php endif; ?>
             </div>
           </article>
         <?php endforeach; ?>
@@ -606,7 +483,7 @@ require_once __DIR__ . '/includes/header.php';
       <div class="pfg-a11y-help__grid">
         <div>
           <h2 id="accessibility-help-heading" class="pfg-a11y-help__title">
-            Need custom support before you arrive?
+            Questions for the Festival Secretariat?
           </h2>
           <a
             href="mailto:<?= htmlspecialchars($officialEmail, ENT_QUOTES, 'UTF-8') ?>"
@@ -615,8 +492,8 @@ require_once __DIR__ . '/includes/header.php';
             <?= htmlspecialchars($officialEmail, ENT_QUOTES, 'UTF-8') ?>
           </a>
           <p class="pfg-a11y-help__note">
-            Dedicated Accessibility Desk — submit your accommodation needs during registration or
-            write directly to our coordinators for personalised pre-arrival assistance.
+            Write to the Purple Festival Gujarat 2027 Secretariat for general information about
+            the festival and registration.
           </p>
         </div>
 
@@ -628,7 +505,7 @@ require_once __DIR__ . '/includes/header.php';
             WCAG 2.2 Statement
           </a>
           <a href="/#contact" class="pfg-a11y-hero__link">
-            FAQs &amp; Contact
+            Contact Us
           </a>
         </div>
       </div>

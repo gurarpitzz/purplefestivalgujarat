@@ -57,7 +57,7 @@ DirectoryIndex index.php index.html
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "geolocation=(), microphone=(), payment=(), camera=(self)"
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
     Header merge Vary Accept env=PFG_WEBP
     Header merge Vary Accept env=REDIRECT_PFG_WEBP
     <FilesMatch "\.(webp|jpe?g|png|svg|ico|woff2)$">
@@ -93,7 +93,9 @@ DirectoryIndex index.php index.html
     RewriteRule ^programme/?$ programme.php [QSA,L]
     RewriteRule ^accessibility/?$ accessibility.php [QSA,L]
     RewriteRule ^apply/?$ apply/index.php [QSA,L]
+    RewriteRule ^apply/delegate/?$ apply/attendee.php [QSA,L]
     RewriteRule ^apply/attendee/?$ apply/attendee.php [QSA,L]
+    RewriteRule ^apply/exhibitor/?$ apply/exhibitor.php [QSA,L]
     RewriteRule ^apply/volunteer/?$ apply/volunteer.php [QSA,L]
     RewriteRule ^apply/sli/?$ apply/sli.php [QSA,L]
     RewriteRule ^dashboard/?$ dashboard/index.php [QSA,L]
@@ -106,6 +108,10 @@ DirectoryIndex index.php index.html
 
     # 4. Explicit clean route mappings for JSON API endpoints
     RewriteRule ^api/registrations/?$ api/registrations/index.php [QSA,L]
+    RewriteRule ^api/payments/razorpay-order/?$ api/payments/razorpay-order.php [QSA,L]
+    RewriteRule ^api/payments/razorpay-verify/?$ api/payments/razorpay-verify.php [QSA,L]
+    RewriteRule ^api/webhooks/razorpay/?$ api/webhooks/razorpay.php [QSA,L]
+    RewriteRule ^api/stats/public/?$ api/stats/public.php [QSA,L]
     RewriteRule ^api/attendance/?$ api/attendance/index.php [QSA,L]
     RewriteRule ^api/attendance/mark/?$ api/attendance/mark.php [QSA,L]
     RewriteRule ^api/attendance/correct/?$ api/attendance/correct.php [QSA,L]

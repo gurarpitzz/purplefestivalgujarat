@@ -1839,7 +1839,7 @@
   // PROGRAMME & VENUES
   // =========================================================================
 
-  const DAY_OPTIONS = [["1", "Day 1 (21 Jan 2027)"], ["2", "Day 2 (22 Jan 2027)"], ["3", "Day 3 (23 Jan 2027)"]];
+  const DAY_OPTIONS = [["1", "Day 1 (28 Jan 2027)"], ["2", "Day 2 (29 Jan 2027)"], ["3", "Day 3 (30 Jan 2027)"]];
 
   function formBusy(form, on) {
     const m = modalOf(form);
@@ -3242,7 +3242,7 @@
         '<div class="space-y-4">' +
         '<form id="cms-prog-form" class="bg-white border border-[#E5DFEF] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">' +
         '<input id="prog-title" required type="text" placeholder="Session Title" class="sm:col-span-2 px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg" />' +
-        '<select id="prog-day" class="px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg bg-white"><option value="1">Day 1 — 21 Jan 2027</option><option value="2">Day 2 — 22 Jan 2027</option><option value="3">Day 3 — 23 Jan 2027</option></select>' +
+        '<select id="prog-day" class="px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg bg-white"><option value="1">Day 1 — 28 Jan 2027</option><option value="2">Day 2 — 29 Jan 2027</option><option value="3">Day 3 — 30 Jan 2027</option></select>' +
         '<input id="prog-slot" required type="text" value="10:00 – 11:30 IST" placeholder="Time Slot" class="px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg" />' +
         '<input id="prog-cat" required type="text" value="Plenary" placeholder="Category (e.g. Para Sports, Plenary)" class="px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg" />' +
         '<input id="prog-venue" type="text" value="Sama Indoor Stadium" placeholder="Venue Name" class="px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg" />' +

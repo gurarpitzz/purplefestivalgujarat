@@ -21,7 +21,19 @@ if (!defined('PFG_ALLOW_MULTI_CATEGORY')) {
 }
 
 if (!defined('PFG_PRIMARY_CATEGORIES')) {
-    define('PFG_PRIMARY_CATEGORIES', ['ATTENDEE', 'VOLUNTEER', 'SLI']);
+    define('PFG_PRIMARY_CATEGORIES', ['ATTENDEE', 'EXHIBITOR']);
+}
+
+if (!defined('PFG_ALL_SUPPORTED_CATEGORIES')) {
+    define('PFG_ALL_SUPPORTED_CATEGORIES', ['ATTENDEE', 'EXHIBITOR', 'VOLUNTEER', 'SLI']);
+}
+
+if (!defined('PFG_EXHIBITOR_STALL_CATEGORIES')) {
+    define('PFG_EXHIBITOR_STALL_CATEGORIES', [
+        'NGO'                  => 'NGO',
+        'ASSISTIVE_TECHNOLOGY' => 'Assistive Technology',
+        'STARTUP'              => 'Startup',
+    ]);
 }
 
 if (!defined('PFG_VALID_DAYS')) {
@@ -30,12 +42,12 @@ if (!defined('PFG_VALID_DAYS')) {
 
 if (!defined('PFG_SHIFT_SLOTS')) {
     define('PFG_SHIFT_SLOTS', [
-        'DAY_1_SHIFT_1' => ['day' => 'DAY_1', 'date' => '2027-01-21', 'dayLabel' => 'Day 1 — Thu, 21 Jan 2027', 'shift' => 'SHIFT_1', 'shiftLabel' => 'Shift 1 — Morning (08:00–14:30 IST)'],
-        'DAY_1_SHIFT_2' => ['day' => 'DAY_1', 'date' => '2027-01-21', 'dayLabel' => 'Day 1 — Thu, 21 Jan 2027', 'shift' => 'SHIFT_2', 'shiftLabel' => 'Shift 2 — Afternoon & Evening (14:00–20:30 IST)'],
-        'DAY_2_SHIFT_1' => ['day' => 'DAY_2', 'date' => '2027-01-22', 'dayLabel' => 'Day 2 — Fri, 22 Jan 2027', 'shift' => 'SHIFT_1', 'shiftLabel' => 'Shift 1 — Morning (08:00–14:30 IST)'],
-        'DAY_2_SHIFT_2' => ['day' => 'DAY_2', 'date' => '2027-01-22', 'dayLabel' => 'Day 2 — Fri, 22 Jan 2027', 'shift' => 'SHIFT_2', 'shiftLabel' => 'Shift 2 — Afternoon & Evening (14:00–20:30 IST)'],
-        'DAY_3_SHIFT_1' => ['day' => 'DAY_3', 'date' => '2027-01-23', 'dayLabel' => 'Day 3 — Sat, 23 Jan 2027', 'shift' => 'SHIFT_1', 'shiftLabel' => 'Shift 1 — Morning (08:00–14:30 IST)'],
-        'DAY_3_SHIFT_2' => ['day' => 'DAY_3', 'date' => '2027-01-23', 'dayLabel' => 'Day 3 — Sat, 23 Jan 2027', 'shift' => 'SHIFT_2', 'shiftLabel' => 'Shift 2 — Afternoon & Evening (14:00–20:30 IST)'],
+        'DAY_1_SHIFT_1' => ['day' => 'DAY_1', 'date' => '2027-01-28', 'dayLabel' => 'Day 1 — Thu, 28 Jan 2027', 'shift' => 'SHIFT_1', 'shiftLabel' => 'Shift 1 — Morning (08:00–14:30 IST)'],
+        'DAY_1_SHIFT_2' => ['day' => 'DAY_1', 'date' => '2027-01-28', 'dayLabel' => 'Day 1 — Thu, 28 Jan 2027', 'shift' => 'SHIFT_2', 'shiftLabel' => 'Shift 2 — Afternoon & Evening (14:00–20:30 IST)'],
+        'DAY_2_SHIFT_1' => ['day' => 'DAY_2', 'date' => '2027-01-29', 'dayLabel' => 'Day 2 — Fri, 29 Jan 2027', 'shift' => 'SHIFT_1', 'shiftLabel' => 'Shift 1 — Morning (08:00–14:30 IST)'],
+        'DAY_2_SHIFT_2' => ['day' => 'DAY_2', 'date' => '2027-01-29', 'dayLabel' => 'Day 2 — Fri, 29 Jan 2027', 'shift' => 'SHIFT_2', 'shiftLabel' => 'Shift 2 — Afternoon & Evening (14:00–20:30 IST)'],
+        'DAY_3_SHIFT_1' => ['day' => 'DAY_3', 'date' => '2027-01-30', 'dayLabel' => 'Day 3 — Sat, 30 Jan 2027', 'shift' => 'SHIFT_1', 'shiftLabel' => 'Shift 1 — Morning (08:00–14:30 IST)'],
+        'DAY_3_SHIFT_2' => ['day' => 'DAY_3', 'date' => '2027-01-30', 'dayLabel' => 'Day 3 — Sat, 30 Jan 2027', 'shift' => 'SHIFT_2', 'shiftLabel' => 'Shift 2 — Afternoon & Evening (14:00–20:30 IST)'],
     ]);
 }
 
@@ -566,20 +578,27 @@ if (!function_exists('pfgLoadValidAccommodationCodes')) {
 
 if (!function_exists('pfgValidateAccessibilityPayload')) {
     /**
-     * Validates Shared Accessibility & Accommodations fields (CAD-07).
-     * Strictly allows requesting accommodations WITHOUT disclosing any disability diagnosis.
+     * Validates Disability Identification (strict Yes/No + all 21 RPwD + 22nd Other + self-description)
+     * and Personal Assistant / Escort checkbox.
+     * When NO is selected, clears any stale disability selections & self-description server-side.
      */
-    function pfgValidateAccessibilityPayload(PDO $pdo, array $body): array
+    function pfgValidateAccessibilityPayload(PDO $pdo, array $body, bool $strictYesNo = true): array
     {
         $errors = [];
 
-        $rawPwd = strtoupper(trim((string)($body['isPersonWithDisability'] ?? $body['is_person_with_disability'] ?? 'PREFER_NOT_TO_SAY')));
-        if ($rawPwd === '') {
-            $rawPwd = 'PREFER_NOT_TO_SAY';
-        }
-        if (!in_array($rawPwd, ['YES', 'NO', 'PREFER_NOT_TO_SAY'], true)) {
-            $errors['isPersonWithDisability'] = 'Please choose a valid disability disclosure option (Yes, No, or Prefer not to say).';
-            $rawPwd = 'PREFER_NOT_TO_SAY';
+        $rawPwd = strtoupper(trim((string)($body['isPersonWithDisability'] ?? $body['is_person_with_disability'] ?? '')));
+        if ($strictYesNo) {
+            if (!in_array($rawPwd, ['YES', 'NO'], true)) {
+                $errors['isPersonWithDisability'] = 'Please select Yes or No for whether you are a person with a disability.';
+            }
+        } else {
+            if ($rawPwd === '') {
+                $rawPwd = 'NO';
+            }
+            if (!in_array($rawPwd, ['YES', 'NO', 'PREFER_NOT_TO_SAY'], true)) {
+                $errors['isPersonWithDisability'] = 'Please select Yes or No for disability disclosure.';
+                $rawPwd = 'NO';
+            }
         }
 
         $disabilityCodes = pfgNormalizeStringList($body['disabilityCategoryCodes'] ?? $body['disability_category_codes'] ?? []);
@@ -591,6 +610,11 @@ if (!function_exists('pfgValidateAccessibilityPayload')) {
         if ($rawPwd === 'YES') {
             foreach ($disabilityCodes as $rawCode) {
                 $code = strtoupper($rawCode);
+                if ($code === 'OTHER') {
+                    // 22nd option: stored with disability_category_id = NULL, disability_code = 'OTHER'
+                    $resolvedDisabilities['OTHER'] = null;
+                    continue;
+                }
                 if (!isset($validDisMap[$code])) {
                     $errors['disabilityCategoryCodes'] = "Unknown disability category code: {$rawCode}.";
                     break;
@@ -601,31 +625,16 @@ if (!function_exists('pfgValidateAccessibilityPayload')) {
                 $errors['disabilitySelfDescription'] = 'Disability self-description must not exceed 1,000 characters.';
             }
         } else {
-            // Privacy guarantee: zero disability disclosure rows persisted if user did not choose YES
+            // Privacy & stale-state guarantee: zero disability disclosure rows persisted when NO
             $disabilityCodes = [];
             $disabilitySelfDescription = '';
             $resolvedDisabilities = [];
         }
 
-        // Accommodations are ALWAYS allowed regardless of disability disclosure answer (CAD-07)
-        $rawAccommTypes = pfgNormalizeStringList($body['accommodationTypes'] ?? $body['accommodation_types'] ?? []);
-        $validAccommCodes = pfgLoadValidAccommodationCodes($pdo);
+        // Public accommodation request checkboxes removed per organizer meeting decision;
+        // always persist empty arrays on public registration forms while preserving escort fields.
         $cleanAccommTypes = [];
-        foreach ($rawAccommTypes as $aCode) {
-            $upper = strtoupper($aCode);
-            if (!in_array($upper, $validAccommCodes, true)) {
-                $errors['accommodationTypes'] = "Unknown accommodation type: {$aCode}.";
-                break;
-            }
-            if (!in_array($upper, $cleanAccommTypes, true)) {
-                $cleanAccommTypes[] = $upper;
-            }
-        }
-
-        $accommFreeText = trim((string)($body['accommodationFreeText'] ?? $body['accommodation_free_text'] ?? ''));
-        if (mb_strlen($accommFreeText) > 1000) {
-            $errors['accommodationFreeText'] = 'Accessibility support notes must not exceed 1,000 characters.';
-        }
+        $accommFreeText = '';
 
         $escortAccompanying = filter_var(
             $body['escortAccompanying'] ?? $body['escort_accompanying'] ?? false,
@@ -760,13 +769,16 @@ if (!function_exists('pfgValidateRegistrationPayload')) {
         bool $isUpdate = false
     ): array {
         $cat = strtoupper(trim($categoryCode));
+        if ($cat === 'DELEGATE') {
+            $cat = 'ATTENDEE';
+        }
         $errors = [];
 
         if (!in_array($cat, PFG_PRIMARY_CATEGORIES, true)) {
             return [
                 'valid'  => false,
-                'errors' => ['categoryCode' => 'Only the three primary categories (ATTENDEE, VOLUNTEER, SLI) are open for registration.'],
-                'error'  => 'Only the three primary categories (ATTENDEE, VOLUNTEER, SLI) are open for registration.',
+                'errors' => ['categoryCode' => 'Public registration is currently open for Delegate and Exhibitor categories only.'],
+                'error'  => 'Public registration is currently open for Delegate and Exhibitor categories only.',
                 'data'   => [],
             ];
         }
@@ -816,8 +828,8 @@ if (!function_exists('pfgValidateRegistrationPayload')) {
             $errors['designation'] = 'Designation / Course must not exceed 150 characters.';
         }
 
-        // Shared Accessibility validation (CAD-07)
-        $accessRes = pfgValidateAccessibilityPayload($pdo, $body);
+        // Disability Identification (strict Yes/No) + Escort validation
+        $accessRes = pfgValidateAccessibilityPayload($pdo, $body, true);
         $errors = array_merge($errors, $accessRes['errors']);
 
         // Shared Consents validation
@@ -900,80 +912,11 @@ if (!function_exists('pfgValidateRegistrationPayload')) {
                 }
             }
 
-            $rawTracks = pfgNormalizeStringList($body['interestedTracks'] ?? $body['interested_tracks'] ?? []);
-            foreach ($rawTracks as $trk) {
-                if (!in_array($trk, PFG_ATTENDEE_TRACKS, true)) {
-                    $errors['interestedTracks'] = "Invalid programme track selected: {$trk}.";
-                    break;
-                }
-                $interestedTracks[] = $trk;
-            }
+            // Session preferences, Para-Sports athlete interest, travel, stay, and food preference
+            // have been removed from the public Delegate registration form per organizer decision.
+            $interestedTracks = [];
 
-            $paraSportsAthlete = filter_var($ad['paraSportsAthlete'] ?? $ad['para_sports_athlete'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $paraSportsEvents = $paraSportsAthlete
-                ? pfgNormalizeStringList($ad['paraSportsEvents'] ?? $ad['para_sports_events'] ?? [])
-                : [];
-            $paraSportsOther = $paraSportsAthlete
-                ? trim((string)($ad['paraSportsOther'] ?? $ad['para_sports_other'] ?? ''))
-                : '';
-            if ($paraSportsAthlete) {
-                foreach ($paraSportsEvents as $ev) {
-                    if (!in_array($ev, PFG_PARA_SPORTS_EVENTS, true)) {
-                        $errors['paraSportsEvents'] = "Invalid Para-Sports event: {$ev}.";
-                        break;
-                    }
-                }
-                if (mb_strlen($paraSportsOther) > 120) {
-                    $errors['paraSportsOther'] = 'Other Para-Sports specification must not exceed 120 characters.';
-                }
-            }
-
-            $outstation = filter_var($ad['outstationTravelRequired'] ?? $ad['outstation_travel_required'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $arrivalAt = $outstation ? trim((string)($ad['arrivalAt'] ?? $ad['arrival_at'] ?? '')) : '';
-            $departureAt = $outstation ? trim((string)($ad['departureAt'] ?? $ad['departure_at'] ?? '')) : '';
-            $travelMode = $outstation ? trim((string)($ad['travelMode'] ?? $ad['travel_mode'] ?? '')) : '';
-            $lodgingNeeded = $outstation && filter_var($ad['lodgingNeeded'] ?? $ad['lodging_needed'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $accessibleRoomNeeded = $lodgingNeeded && filter_var($ad['accessibleRoomNeeded'] ?? $ad['accessible_room_needed'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $accompanyingRaw = $outstation ? ($ad['accompanyingCount'] ?? $ad['accompanying_count'] ?? null) : null;
-            $accompanyingCount = null;
-
-            if ($outstation) {
-                if (mb_strlen($arrivalAt) > 40) {
-                    $errors['arrivalAt'] = 'Arrival date/time must not exceed 40 characters.';
-                }
-                if (mb_strlen($departureAt) > 40) {
-                    $errors['departureAt'] = 'Departure date/time must not exceed 40 characters.';
-                }
-                if ($arrivalAt !== '' && $departureAt !== '') {
-                    $arrTs = strtotime($arrivalAt);
-                    $depTs = strtotime($departureAt);
-                    if ($arrTs !== false && $depTs !== false && $depTs < $arrTs) {
-                        $errors['departureAt'] = 'Departure date/time cannot be earlier than arrival date/time.';
-                    }
-                }
-                if ($travelMode !== '' && !in_array($travelMode, PFG_TRAVEL_MODES, true)) {
-                    $errors['travelMode'] = 'Please select a valid mode of travel.';
-                }
-                if ($accompanyingRaw !== null && $accompanyingRaw !== '') {
-                    if (!is_numeric($accompanyingRaw) || (int)$accompanyingRaw < 0 || (int)$accompanyingRaw > 10) {
-                        $errors['accompanyingCount'] = 'Number of accompanying travellers must be between 0 and 10.';
-                    } else {
-                        $accompanyingCount = (int)$accompanyingRaw;
-                    }
-                }
-            }
-
-            $foodPreference = trim((string)($ad['foodPreference'] ?? $ad['food_preference'] ?? ''));
-            if ($foodPreference !== '' && !in_array($foodPreference, PFG_FOOD_PREFERENCES, true)) {
-                $errors['foodPreference'] = 'Please select a valid food preference.';
-            }
-
-            $dietaryRequirements = trim((string)($ad['dietaryRequirements'] ?? $ad['dietary_requirements'] ?? ''));
-            if (mb_strlen($dietaryRequirements) > 300) {
-                $errors['dietaryRequirements'] = 'Dietary needs or allergies must not exceed 300 characters.';
-            }
-
-            // Emergency contact required for Under-18 Attendees, optional for adult Attendees
+            // Emergency contact required for Under-18 Delegates, optional for adult Delegates
             $emergencyRequired = ($ageGroup === 'UNDER_18');
             $emergencyRelRequired = false;
 
@@ -985,18 +928,62 @@ if (!function_exists('pfgValidateRegistrationPayload')) {
                 'guardianName'             => $guardianName !== '' ? $guardianName : null,
                 'guardianRelationship'     => $guardianRel !== '' ? $guardianRel : null,
                 'guardianPhone'            => $guardianPhone !== '' ? $guardianPhone : null,
-                'paraSportsAthlete'        => $paraSportsAthlete,
-                'paraSportsEvents'         => $paraSportsEvents,
-                'paraSportsOther'          => $paraSportsOther !== '' ? $paraSportsOther : null,
-                'outstationTravelRequired' => $outstation,
-                'arrivalAt'                => $arrivalAt !== '' ? $arrivalAt : null,
-                'departureAt'              => $departureAt !== '' ? $departureAt : null,
-                'travelMode'               => $travelMode !== '' ? $travelMode : null,
-                'lodgingNeeded'            => $lodgingNeeded,
-                'accessibleRoomNeeded'     => $accessibleRoomNeeded,
-                'accompanyingCount'        => $accompanyingCount,
-                'foodPreference'           => $foodPreference !== '' ? $foodPreference : null,
-                'dietaryRequirements'      => $dietaryRequirements !== '' ? $dietaryRequirements : null,
+                'paraSportsAthlete'        => false,
+                'paraSportsEvents'         => [],
+                'paraSportsOther'          => null,
+                'outstationTravelRequired' => false,
+                'arrivalAt'                => null,
+                'departureAt'              => null,
+                'travelMode'               => null,
+                'lodgingNeeded'            => false,
+                'accessibleRoomNeeded'     => false,
+                'accompanyingCount'        => null,
+                'foodPreference'           => null,
+                'dietaryRequirements'      => null,
+            ];
+        }
+
+        // ====================================================================
+        // CATEGORY 2: EXHIBITOR (NGO, Assistive Technology, Startup)
+        // ====================================================================
+        if ($cat === 'EXHIBITOR') {
+            $ed = isset($body['exhibitorDetails']) && is_array($body['exhibitorDetails']) ? $body['exhibitorDetails'] : $body;
+
+            if (mb_strlen($organizationName) < 2 || mb_strlen($organizationName) > 200) {
+                $errors['organizationName'] = 'Organisation or Startup name is required (2–200 characters).';
+            }
+
+            $rawStallCat = strtoupper(trim((string)($ed['stallCategory'] ?? $ed['stall_category'] ?? $body['stallCategory'] ?? '')));
+            $stallMap = [
+                'NGO'                  => 'NGO',
+                'ASSISTIVE_TECHNOLOGY' => 'ASSISTIVE_TECHNOLOGY',
+                'ASSISTIVE TECHNOLOGY' => 'ASSISTIVE_TECHNOLOGY',
+                'ASSISTIVE_TECH'       => 'ASSISTIVE_TECHNOLOGY',
+                'STARTUP'              => 'STARTUP',
+            ];
+            $stallCategory = $stallMap[$rawStallCat] ?? null;
+            if ($stallCategory === null || !isset(PFG_EXHIBITOR_STALL_CATEGORIES[$stallCategory])) {
+                $errors['stallCategory'] = 'Please select a valid stall category (NGO, Assistive Technology, or Startup).';
+            }
+
+            $exhDesc = trim((string)($ed['exhibitionDescription'] ?? $ed['exhibition_description'] ?? $body['exhibitionDescription'] ?? ''));
+            $wordCount = $exhDesc === '' ? 0 : count(preg_split('/\s+/u', $exhDesc, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+            if (mb_strlen($exhDesc) < 10 || mb_strlen($exhDesc) > 2000) {
+                $errors['exhibitionDescription'] = 'Please describe your exhibition (10–2,000 characters; around 100 words recommended).';
+            }
+
+            $attendingDays = ['DAY_1', 'DAY_2', 'DAY_3'];
+            $occupation = $stallCategory !== null
+                ? 'Exhibitor (' . PFG_EXHIBITOR_STALL_CATEGORIES[$stallCategory] . ')'
+                : 'Exhibitor';
+            $emergencyRequired = false;
+            $emergencyRelRequired = false;
+
+            $categoryData = [
+                'stallCategory'         => $stallCategory,
+                'stallCategoryLabel'    => $stallCategory !== null ? PFG_EXHIBITOR_STALL_CATEGORIES[$stallCategory] : null,
+                'exhibitionDescription' => $exhDesc,
+                'wordCount'             => $wordCount,
             ];
         }
 

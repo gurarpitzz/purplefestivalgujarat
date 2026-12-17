@@ -269,11 +269,11 @@ try {
     $stEd->execute([':id' => $editionId]);
     $edRow = $stEd->fetch(PDO::FETCH_ASSOC) ?: [];
     try {
-        $editionStart = new DateTimeImmutable(substr((string)($edRow['start_date'] ?? '2027-01-21'), 0, 10));
-        $editionEnd = new DateTimeImmutable(substr((string)($edRow['end_date'] ?? '2027-01-23'), 0, 10));
+        $editionStart = new DateTimeImmutable(substr((string)($edRow['start_date'] ?? '2027-01-28'), 0, 10));
+        $editionEnd = new DateTimeImmutable(substr((string)($edRow['end_date'] ?? '2027-01-30'), 0, 10));
     } catch (Throwable $e) {
-        $editionStart = new DateTimeImmutable('2027-01-21');
-        $editionEnd = new DateTimeImmutable('2027-01-23');
+        $editionStart = new DateTimeImmutable('2027-01-28');
+        $editionEnd = new DateTimeImmutable('2027-01-30');
     }
 
     // =========================================================================

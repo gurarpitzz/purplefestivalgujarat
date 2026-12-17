@@ -40,7 +40,7 @@ $whatsonFallback = [
         'description' => 'Hands-on demonstrations of screen readers, Braille displays, AAC communication tools, adaptive mobility solutions, and Indian assistive startups.',
     ],
     [
-        'title' => 'Para Sports Championships',
+        'title' => 'Sports Championships',
         'category' => '25 Adaptive Disciplines',
         'description' => 'Unified athletic events, wheelchair basketball, boccia, blind cricket, and inclusive youth sports hosted at Sama Indoor Stadium and university grounds.',
     ],

@@ -1,8 +1,9 @@
 /**
- * Purple Festival Gujarat 2027 — Accountless Category Forms Controller (ATTENDEE, VOLUNTEER, SLI)
- * Zero-framework Vanilla JS handling conditional sections, review-before-submit summary,
- * anonymous session CSRF, accessible honeypot, Idempotency-Key submission, inline validation
- * feedback, and accountless confirmation screens (zero QR pass, zero dashboard links).
+ * Purple Festival Gujarat 2027 — Public Registration Forms Controller (DELEGATE & EXHIBITOR)
+ * Zero-framework Vanilla JS handling conditional sections, live word counter,
+ * review-before-submit summary, anonymous session CSRF, accessible honeypot,
+ * Idempotency-Key submission, Razorpay Checkout (when server-configured),
+ * inline validation feedback, and confirmation screens with scannable QR pass.
  */
 (function () {
   'use strict';
@@ -41,6 +42,32 @@
     return el ? (el.value || '').trim() : '';
   }
 
+  function countWords(text) {
+    var cleaned = String(text || '').trim();
+    if (!cleaned) return 0;
+    return cleaned.split(/\s+/).filter(Boolean).length;
+  }
+
+  function formatDayLabels(days) {
+    var map = {
+      DAY_1: 'Day 1 (Thu, 28 Jan 2027)',
+      DAY_2: 'Day 2 (Fri, 29 Jan 2027)',
+      DAY_3: 'Day 3 (Sat, 30 Jan 2027)'
+    };
+    return (Array.isArray(days) ? days : []).map(function (d) {
+      return map[String(d).toUpperCase()] || d;
+    });
+  }
+
+  function formatStallLabel(code) {
+    var map = {
+      NGO: 'NGO',
+      ASSISTIVE_TECHNOLOGY: 'Assistive Technology',
+      STARTUP: 'Startup'
+    };
+    return map[String(code || '').toUpperCase()] || code || 'Not selected';
+  }
+
   function init() {
     var boot = window.__PFG_FORM_BOOT__;
     var form = document.getElementById('pfg-category-form');
@@ -49,6 +76,7 @@
     var categoryCode = String(boot.categoryCode || '').toUpperCase();
     var categoryName = String(boot.categoryName || categoryCode);
     var csrfToken = String(boot.csrfToken || '');
+    var razorpayConfig = boot.razorpay || { enabled: false, keyId: '', pricing: {} };
     var idempotencyKey = generateIdempotencyKey(categoryCode);
     var submitting = false;
 
@@ -144,9 +172,35 @@
 
     function validateStep(stepNum) {
       var errs = {};
+      if (categoryCode === 'EXHIBITOR') {
+        var exName = getFieldValue(form, 'fullName');
+        if (!exName || exName.length < 2) errs.fullName = 'Please enter your full name.';
+        var exOrg = getFieldValue(form, 'organizationName');
+        if (!exOrg || exOrg.length < 2) errs.organizationName = 'Please enter your organisation or startup name.';
+        var exEmail = getFieldValue(form, 'email');
+        if (!exEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(exEmail)) {
+          errs.email = 'Please enter a valid email address.';
+        }
+        var exPhone = getFieldValue(form, 'phone');
+        if (!exPhone || exPhone.replace(/\D/g, '').length < 7) {
+          errs.phone = 'Please enter a valid mobile or WhatsApp number.';
+        }
+        var stallCat = getRadioValue(form, 'stallCategory');
+        if (!stallCat) errs.stallCategory = 'Please select your exhibition stall category (NGO, Assistive Technology, or Startup).';
+        var exPwd = getRadioValue(form, 'isPersonWithDisability');
+        if (exPwd !== 'YES' && exPwd !== 'NO') {
+          errs.isPersonWithDisability = 'Please indicate Yes or No for whether you are a person with a disability.';
+        }
+        var desc = getFieldValue(form, 'exhibitionDescription');
+        if (!desc || desc.length < 10) {
+          errs.exhibitionDescription = 'Please describe your exhibition (around 100 words).';
+        }
+        return errs;
+      }
+
       if (stepNum === 1) {
         var fn = getFieldValue(form, 'fullName');
-        if (!fn || fn.length < 2) errs.fullName = 'Please enter the participant’s full name.';
+        if (!fn || fn.length < 2) errs.fullName = 'Please enter the delegate’s full name.';
         var em = getFieldValue(form, 'email');
         if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
           errs.email = 'Please enter a valid email address.';
@@ -162,6 +216,10 @@
         }
       } else if (stepNum === 2) {
         if (categoryCode === 'ATTENDEE') {
+          var pwdVal = getRadioValue(form, 'isPersonWithDisability');
+          if (pwdVal !== 'YES' && pwdVal !== 'NO') {
+            errs.isPersonWithDisability = 'Please select Yes or No for whether you are a person with a disability.';
+          }
           var ag = getRadioValue(form, 'ageGroup');
           if (!ag) errs.ageGroup = 'Please select an age group.';
           var behalf = !!(document.getElementById('pfg-registering-behalf') && document.getElementById('pfg-registering-behalf').checked);
@@ -172,57 +230,11 @@
           if (getCheckedValues(form, 'selfIdentificationTags[]').length === 0) {
             errs.selfIdentificationTags = 'Please select at least one option.';
           }
-        } else if (categoryCode === 'SLI') {
-          var sliAge = Number(getFieldValue(form, 'age'));
-          if (!sliAge || isNaN(sliAge) || sliAge < 18 || sliAge > 85) {
-            errs.age = 'Please enter a valid age (minimum 18 years).';
-          }
-          if (!getFieldValue(form, 'cityDistrict')) errs.cityDistrict = 'Please enter your city or district.';
-          if (!getFieldValue(form, 'state')) errs.state = 'Please select your state or union territory.';
-          if (!getRadioValue(form, 'basedInGujarat')) errs.basedInGujarat = 'Please indicate whether you are currently based in Gujarat.';
-        } else if (categoryCode === 'VOLUNTEER') {
-          var volAge = Number(getFieldValue(form, 'age'));
-          if (!volAge || isNaN(volAge) || volAge < 16 || volAge > 85) {
-            errs.age = 'Please enter a valid age (minimum 16 years).';
-          }
-          var msuAff = getRadioValue(form, 'msuAffiliation');
-          if (!msuAff) {
-            errs.msuAffiliation = 'Please select your MSU Baroda affiliation status.';
-          } else if ((msuAff === 'CURRENT_STUDENT' || msuAff === 'ALUMNI') && !getFieldValue(form, 'msuFacultyDepartment')) {
-            errs.msuFacultyDepartment = 'Please enter your MSU faculty or department name.';
-          }
         }
       } else if (stepNum === 3) {
         if (categoryCode === 'ATTENDEE') {
           if (getCheckedValues(form, 'attendingDays[]').length === 0) {
             errs.attendingDays = 'Please select at least one festival day you will attend.';
-          }
-        } else if (categoryCode === 'SLI') {
-          var qCat = getRadioValue(form, 'qualificationCategory');
-          if (!qCat) errs.qualificationCategory = 'Please select your Sign Language qualification tier.';
-          if (qCat === 'OTHER' && !getFieldValue(form, 'qualifications')) {
-            errs.qualifications = 'Please specify your qualification or interpreting background.';
-          }
-          if (!getRadioValue(form, 'experienceBand')) errs.experienceBand = 'Please select your years of interpretation experience.';
-          var vUrl = getFieldValue(form, 'videoDemoUrl');
-          if (vUrl && !/^https?:\/\//i.test(vUrl)) {
-            errs.videoDemoUrl = 'Video demonstration link must start with http:// or https://.';
-          }
-          if (!getRadioValue(form, 'comfortablePublicStage')) errs.comfortablePublicStage = 'Please indicate whether you are comfortable interpreting on public stages.';
-          if (getCheckedValues(form, 'availabilityShifts[]').length === 0) {
-            errs.availabilityShifts = 'Please select at least one availability shift.';
-          }
-        } else if (categoryCode === 'VOLUNTEER') {
-          var pRole = getRadioValue(form, 'primaryRole');
-          if (!pRole) errs.primaryRole = 'Please select a primary role.';
-          if (pRole === 'Stage Anchoring / Hosting' && getFieldValue(form, 'anchoringExperience').length < 10) {
-            errs.anchoringExperience = 'Please describe your public speaking or stage hosting experience (at least 10 characters).';
-          }
-          if (getCheckedValues(form, 'languagesSpoken[]').length === 0) {
-            errs.languagesSpoken = 'Please select at least one language you can communicate in.';
-          }
-          if (getCheckedValues(form, 'availabilityShifts[]').length === 0) {
-            errs.availabilityShifts = 'Please select at least one shift in the availability grid.';
           }
         }
       }
@@ -304,7 +316,6 @@
         goToStep(targetStep, { focusStep: true });
         return;
       }
-      // Validate each step sequentially up to targetStep - 1
       for (var s = currentStep; s < targetStep; s += 1) {
         var errs = validateStep(s);
         if (Object.keys(errs).length > 0) {
@@ -347,9 +358,7 @@
       goToStep(1, { scroll: false, focusStep: false });
     }
 
-    // =========================================================================
-    // Conditional UI wiring per category
-    // =========================================================================
+    // Conditional UI wiring
     function syncAttendeeConditionals() {
       var ageGroup = getRadioValue(form, 'ageGroup');
       var behalfCb = document.getElementById('pfg-registering-behalf');
@@ -368,87 +377,54 @@
       if (ecName) ecName.required = ecReq;
       if (ecPhone) ecPhone.required = ecReq;
       if (ecBadge) {
-        ecBadge.textContent = ecReq ? 'Required (Under 18)' : 'Optional for adult attendees';
+        ecBadge.textContent = ecReq ? 'Required (Under 18)' : 'Optional for adult delegates';
       }
       document.querySelectorAll('[data-ec-star="true"]').forEach(function (el) {
         el.classList.toggle('hidden', !ecReq);
       });
-
-      var psVal = getRadioValue(form, 'paraSportsAthlete');
-      var psPanel = document.getElementById('pfg-parasports-panel');
-      if (psPanel) psPanel.hidden = (psVal !== 'yes');
-
-      var outCb = document.getElementById('pfg-outstation-toggle');
-      var outPanel = document.getElementById('pfg-outstation-panel');
-      if (outPanel) outPanel.hidden = !(outCb && outCb.checked);
-
-      var lodgCb = document.getElementById('pfg-lodging-needed');
-      var accRoomWrap = document.getElementById('pfg-accessible-room-wrap');
-      if (accRoomWrap) accRoomWrap.hidden = !(lodgCb && lodgCb.checked);
     }
 
-    function syncVolunteerConditionals() {
-      var msu = getRadioValue(form, 'msuAffiliation');
-      var isMsu = (msu === 'CURRENT_STUDENT' || msu === 'ALUMNI');
-      var facWrap = document.getElementById('pfg-msu-faculty-wrap');
-      var facInput = document.getElementById('pfg-msu-faculty');
-      var extWrap = document.getElementById('pfg-ext-inst-wrap');
-      if (facWrap) facWrap.hidden = !isMsu;
-      if (facInput) facInput.required = isMsu;
-      if (extWrap) extWrap.hidden = (msu !== 'EXTERNAL');
-
-      var role = getRadioValue(form, 'primaryRole');
-      var isAnchoring = (role === 'Stage Anchoring / Hosting');
-      var anchWrap = document.getElementById('pfg-anchoring-exp-wrap');
-      var anchInput = document.getElementById('pfg-anchoring-exp');
-      if (anchWrap) anchWrap.hidden = !isAnchoring;
-      if (anchInput) anchInput.required = isAnchoring;
-
-      var langs = getCheckedValues(form, 'languagesSpoken[]');
-      var otherLangWrap = document.getElementById('pfg-lang-other-wrap');
-      if (otherLangWrap) otherLangWrap.hidden = (langs.indexOf('Other') === -1);
-    }
-
-    function syncSliConditionals() {
-      var guj = getRadioValue(form, 'basedInGujarat');
-      var outNote = document.getElementById('pfg-sli-outstation-note');
-      if (outNote) outNote.hidden = (guj !== 'no');
-
-      var qual = getRadioValue(form, 'qualificationCategory');
-      var qualDetailInput = document.getElementById('pfg-sli-qual-detail');
-      var qualDetailLabel = document.getElementById('pfg-sli-qual-detail-label');
-      var qualDetailStar = document.getElementById('pfg-sli-qual-detail-star');
-      var crrBadge = document.getElementById('pfg-sli-crr-badge');
-
-      var isOther = (qual === 'OTHER');
-      if (qualDetailInput) qualDetailInput.required = isOther;
-      if (qualDetailStar) qualDetailStar.classList.toggle('hidden', !isOther);
-      if (qualDetailLabel) {
-        qualDetailLabel.textContent = isOther
-          ? 'Please specify your qualification or background'
-          : 'Specific Diploma / Course (e.g., DISLI, DTISL) or Background (Optional)';
+    function syncExhibitorConditionals() {
+      var descEl = document.getElementById('pfg-exh-description');
+      var wordBadge = document.getElementById('pfg-exh-word-count');
+      var wordHint = document.getElementById('pfg-exh-word-hint');
+      if (descEl && wordBadge) {
+        var wc = countWords(descEl.value);
+        wordBadge.textContent = wc + ' / ~100 words';
+        if (wordHint) {
+          if (wc === 0) {
+            wordHint.textContent = 'Target around 100 words describing your showcase or products.';
+          } else if (wc <= 100) {
+            wordHint.textContent = 'Within recommended ~100-word guideline.';
+          } else {
+            wordHint.textContent = 'Slightly over the ~100-word guideline (' + wc + ' words). Consider keeping it concise.';
+          }
+        }
       }
-      if (crrBadge) {
-        crrBadge.textContent = qual === 'CERTIFIED_ISL'
-          ? '(Recommended if issued — optional)'
-          : '(Optional — not required for Deaf interpreters, community signers, or trainees)';
+
+      var selectedStall = getRadioValue(form, 'stallCategory');
+      var priceBox = document.getElementById('pfg-exh-fee-summary');
+      if (priceBox && razorpayConfig && razorpayConfig.pricing) {
+        var catFee = selectedStall && razorpayConfig.pricing[selectedStall];
+        if (razorpayConfig.enabled && catFee && Number(catFee.amountInr) > 0) {
+          var feeLine = 'Stall Fee (' + formatStallLabel(selectedStall) + '): INR ' + Number(catFee.amountInr).toLocaleString('en-IN');
+          if (catFee.taxNote) {
+            feeLine += ' (' + catFee.taxNote + ')';
+          }
+          priceBox.textContent = feeLine;
+        }
       }
     }
 
     if (categoryCode === 'ATTENDEE') {
       form.addEventListener('change', syncAttendeeConditionals);
       syncAttendeeConditionals();
-    } else if (categoryCode === 'VOLUNTEER') {
-      form.addEventListener('change', syncVolunteerConditionals);
-      syncVolunteerConditionals();
-    } else if (categoryCode === 'SLI') {
-      form.addEventListener('change', syncSliConditionals);
-      syncSliConditionals();
+    } else if (categoryCode === 'EXHIBITOR') {
+      form.addEventListener('change', syncExhibitorConditionals);
+      form.addEventListener('input', syncExhibitorConditionals);
+      syncExhibitorConditionals();
     }
 
-    // =========================================================================
-    // Collect Accountless Payload
-    // =========================================================================
     function collectPayload() {
       var access = window.PfgSharedAccessibility
         ? window.PfgSharedAccessibility.readPayload(form)
@@ -478,7 +454,6 @@
         base.organizationName = getFieldValue(form, 'organizationName');
         base.designation = getFieldValue(form, 'designation');
         base.attendingDays = getCheckedValues(form, 'attendingDays[]');
-        base.interestedTracks = getCheckedValues(form, 'interestedTracks[]');
         base.attendeeDetails = {
           ageGroup: getRadioValue(form, 'ageGroup'),
           gender: getFieldValue(form, 'gender'),
@@ -486,67 +461,22 @@
           guardianName: getFieldValue(form, 'guardianName'),
           guardianRelationship: getFieldValue(form, 'guardianRelationship'),
           guardianPhone: getFieldValue(form, 'guardianPhone'),
-          selfIdentificationTags: getCheckedValues(form, 'selfIdentificationTags[]'),
-          paraSportsAthlete: getRadioValue(form, 'paraSportsAthlete') === 'yes',
-          paraSportsEvents: getCheckedValues(form, 'paraSportsEvents[]'),
-          paraSportsOther: getFieldValue(form, 'paraSportsOther'),
-          outstationTravelRequired: !!(document.getElementById('pfg-outstation-toggle') && document.getElementById('pfg-outstation-toggle').checked),
-          arrivalAt: getFieldValue(form, 'arrivalAt'),
-          departureAt: getFieldValue(form, 'departureAt'),
-          travelMode: getFieldValue(form, 'travelMode'),
-          lodgingNeeded: !!(document.getElementById('pfg-lodging-needed') && document.getElementById('pfg-lodging-needed').checked),
-          accessibleRoomNeeded: !!(document.getElementById('pfg-accessible-room') && document.getElementById('pfg-accessible-room').checked),
-          accompanyingCount: getFieldValue(form, 'accompanyingCount'),
-          foodPreference: getFieldValue(form, 'foodPreference'),
-          dietaryRequirements: getFieldValue(form, 'dietaryRequirements')
+          selfIdentificationTags: getCheckedValues(form, 'selfIdentificationTags[]')
         };
-      } else if (categoryCode === 'VOLUNTEER') {
-        var ageStr = getFieldValue(form, 'age');
-        base.volunteerDetails = {
-          age: ageStr !== '' ? Number(ageStr) : '',
-          gender: getFieldValue(form, 'gender'),
-          msuAffiliation: getRadioValue(form, 'msuAffiliation'),
-          msuFacultyDepartment: getFieldValue(form, 'msuFacultyDepartment'),
-          institutionName: getFieldValue(form, 'institutionName'),
-          crrNumber: getFieldValue(form, 'crrNumber'),
-          primaryRole: getRadioValue(form, 'primaryRole'),
-          secondaryRoles: getCheckedValues(form, 'secondaryRoles[]'),
-          anchoringExperience: getFieldValue(form, 'anchoringExperience'),
-          relevantExperience: getFieldValue(form, 'relevantExperience'),
-          languagesSpoken: getCheckedValues(form, 'languagesSpoken[]'),
-          languagesOther: getFieldValue(form, 'languagesOther'),
-          availabilityShifts: getCheckedValues(form, 'availabilityShifts[]')
-        };
-      } else if (categoryCode === 'SLI') {
-        var sliAgeStr = getFieldValue(form, 'age');
-        var gujVal = getRadioValue(form, 'basedInGujarat');
-        var stageVal = getRadioValue(form, 'comfortablePublicStage');
-        base.sliDetails = {
-          age: sliAgeStr !== '' ? Number(sliAgeStr) : '',
-          cityDistrict: base.cityDistrict,
-          state: base.state,
-          basedInGujarat: gujVal === 'yes' ? true : (gujVal === 'no' ? false : null),
-          professionalAffiliation: getFieldValue(form, 'professionalAffiliation'),
-          qualificationCategory: getRadioValue(form, 'qualificationCategory'),
-          qualifications: getFieldValue(form, 'qualifications'),
-          crrNumber: getFieldValue(form, 'crrNumber'),
-          experienceBand: getRadioValue(form, 'experienceBand'),
-          trainingInstitute: getFieldValue(form, 'trainingInstitute'),
-          videoDemoUrl: getFieldValue(form, 'videoDemoUrl'),
-          comfortablePublicStage: stageVal === 'yes' ? true : (stageVal === 'no' ? false : null),
-          availabilityShifts: getCheckedValues(form, 'availabilityShifts[]'),
-          areasOfExpertise: getCheckedValues(form, 'areasOfExpertise[]'),
-          interpretationPreferences: getCheckedValues(form, 'interpretationPreferences[]'),
-          honorariumOrTravelNotes: getFieldValue(form, 'honorariumOrTravelNotes')
+      } else if (categoryCode === 'EXHIBITOR') {
+        var desc = getFieldValue(form, 'exhibitionDescription');
+        base.organizationName = getFieldValue(form, 'organizationName');
+        base.attendingDays = ['DAY_1', 'DAY_2', 'DAY_3'];
+        base.exhibitorDetails = {
+          stallCategory: getRadioValue(form, 'stallCategory'),
+          exhibitionDescription: desc,
+          wordCount: countWords(desc)
         };
       }
 
       return base;
     }
 
-    // =========================================================================
-    // Error & Review Summary Helpers
-    // =========================================================================
     function showErrors(mainMessage, errorsMap) {
       if (!errorSummary) return;
       var itemsHtml = '';
@@ -573,37 +503,48 @@
     function renderReviewPanel() {
       if (!reviewPanel) return;
       clearErrors();
+      if (categoryCode === 'EXHIBITOR') {
+        var exErrs = validateStep(1);
+        if (Object.keys(exErrs).length > 0) {
+          var firstInv = renderInlineFieldErrors(exErrs);
+          showErrors('Please complete the highlighted fields before reviewing.', exErrs);
+          if (firstInv && typeof firstInv.focus === 'function') firstInv.focus();
+          return;
+        }
+      }
+
       var p = collectPayload();
       var loc = [p.cityDistrict, p.state, p.country].filter(Boolean).join(', ');
-      var accommCount = Array.isArray(p.accommodationTypes) ? p.accommodationTypes.length : 0;
+      var pwdLabel = p.isPersonWithDisability === 'YES'
+        ? 'Yes' + (Array.isArray(p.disabilityCategoryCodes) && p.disabilityCategoryCodes.length > 0
+            ? ' (' + p.disabilityCategoryCodes.length + ' category option(s) selected, stored confidentially)'
+            : ' (stored confidentially)')
+        : (p.isPersonWithDisability === 'NO' ? 'No' : 'Not selected');
 
       var rows = [
         ['Category', categoryName],
         ['Full Name', p.fullName || 'Not provided'],
         ['Email Address', p.email || 'Not provided'],
         ['Mobile / WhatsApp', p.phone || 'Not provided'],
-        ['Location', loc || 'India']
+        ['Person with Disability', pwdLabel]
       ];
 
       if (categoryCode === 'ATTENDEE' && p.attendeeDetails) {
+        rows.push(['Location', loc || 'India']);
         rows.push(['Age Group', p.attendeeDetails.ageGroup || 'Not selected']);
-        rows.push(['Attending Days', (p.attendingDays || []).join(', ') || 'None selected']);
-      } else if (categoryCode === 'VOLUNTEER' && p.volunteerDetails) {
-        rows.push(['Age', p.volunteerDetails.age ? String(p.volunteerDetails.age) : 'Not provided']);
-        rows.push(['Primary Role', p.volunteerDetails.primaryRole || 'Not selected']);
-        rows.push(['Selected Shifts', (p.volunteerDetails.availabilityShifts || []).join(', ') || 'None selected']);
-      } else if (categoryCode === 'SLI' && p.sliDetails) {
-        rows.push(['Age', p.sliDetails.age ? String(p.sliDetails.age) : 'Not provided']);
-        rows.push(['Qualification Tier', p.sliDetails.qualificationCategory || 'Not selected']);
-        rows.push(['Selected Shifts', (p.sliDetails.availabilityShifts || []).join(', ') || 'None selected']);
+        rows.push(['Attending Days', formatDayLabels(p.attendingDays).join(', ') || 'None selected']);
+        rows.push(['Personal Assistant / Escort', p.escortAccompanying ? ('Yes' + (p.escortName ? ' — ' + p.escortName : '')) : 'No']);
+      } else if (categoryCode === 'EXHIBITOR' && p.exhibitorDetails) {
+        rows.push(['Organisation', p.organizationName || 'Not provided']);
+        rows.push(['Type of Stall', formatStallLabel(p.exhibitorDetails.stallCategory)]);
+        rows.push(['Exhibition Description', (p.exhibitorDetails.wordCount || 0) + ' words entered']);
       }
 
-      rows.push(['Accessibility Accommodations', accommCount > 0 ? (accommCount + ' option(s) selected (handled confidentially)') : 'None requested']);
-      rows.push(['Required Declarations', (p.consentZeroTolerance && p.consentDataProcessing && p.consentAccuracy) ? 'All accepted' : 'Incomplete — please check declarations']);
+      rows.push(['Required Declarations', (p.consentZeroTolerance && p.consentDataProcessing && p.consentAccuracy) ? 'All 3 mandatory declarations accepted' : 'Incomplete — please check required declarations']);
 
       var dlHtml = rows.map(function (pair) {
         return '<div class="rounded-xl border border-[#DCE5F7] bg-[#FAF9FF] px-4 py-3">' +
-          '<dt class="text-xs font-semibold uppercase tracking-wide text-[#46537C]">' + escHtml(pair[0]) + '</dt>' +
+          '<dt class="text-xs font-semibold uppercase tracking-wide text-[#334068]">' + escHtml(pair[0]) + '</dt>' +
           '<dd class="mt-1 text-sm font-bold text-[#202D59] break-words">' + escHtml(pair[1]) + '</dd>' +
         '</div>';
       }).join('');
@@ -611,11 +552,11 @@
       reviewPanel.innerHTML =
         '<p class="text-xs font-bold uppercase tracking-[0.12em] text-[#5B2A86]">Final Check</p>' +
         '<h2 id="pfg-review-heading" class="mt-1 text-2xl font-bold text-[#202D59]">Review Your ' + escHtml(categoryName) + ' Details</h2>' +
-        '<p class="mt-1 text-sm text-[#46537C]">Please check your contact email and details carefully before submitting. Your official Registration ID and updates will be sent to this email address.</p>' +
+        '<p class="mt-1 text-sm text-[#334068]">Please verify your contact details carefully before submitting. Your official Registration ID and updates will be sent to your email address.</p>' +
         '<dl class="mt-5 grid gap-3 sm:grid-cols-2">' + dlHtml + '</dl>' +
         '<div class="mt-6 flex flex-wrap items-center justify-between gap-3">' +
           '<button type="button" id="pfg-btn-edit-details" class="touch-target inline-flex items-center justify-center rounded-lg border-2 border-[#202D59] bg-white px-5 py-3 text-sm font-bold text-[#202D59] hover:bg-[#DDDDF9]">Edit Details</button>' +
-          '<button type="button" id="pfg-btn-confirm-submit" class="touch-target inline-flex items-center justify-center rounded-lg bg-[#A459FF] px-7 py-3 text-base font-bold text-white hover:bg-[#8D3BF2] disabled:opacity-50">Confirm &amp; Submit</button>' +
+          '<button type="button" id="pfg-btn-confirm-submit" class="touch-target inline-flex items-center justify-center rounded-lg bg-[#6D28D9] px-7 py-3 text-base font-bold text-white hover:bg-[#5B21B6] disabled:opacity-50">Confirm &amp; Submit</button>' +
         '</div>';
 
       form.hidden = true;
@@ -645,34 +586,114 @@
       reviewBtn.addEventListener('click', renderReviewPanel);
     }
 
-    // =========================================================================
-    // Accessible Confirmation Screen (Honest Status, Zero QR, Zero Dashboard)
-    // =========================================================================
-    function renderConfirmation(reg, payload) {
+    function launchRazorpayCheckout(reg, paymentOrder, payload) {
+      if (typeof window.Razorpay !== 'function' || !paymentOrder || !paymentOrder.providerOrderId) {
+        renderConfirmation(reg, payload, null, null, 'Your exhibitor application has been recorded. Online payment checkout is not yet active; the Festival Secretariat will share payment instructions once fee rules are finalised.');
+        return;
+      }
+
+      var rzp = new window.Razorpay({
+        key: paymentOrder.keyId,
+        amount: paymentOrder.amountPaise,
+        currency: paymentOrder.currency || 'INR',
+        name: 'Purple Festival Gujarat 2027',
+        description: 'Exhibitor Stall Registration (' + formatStallLabel(payload.exhibitorDetails && payload.exhibitorDetails.stallCategory) + ')',
+        order_id: paymentOrder.providerOrderId,
+        prefill: {
+          name: payload.fullName || '',
+          email: payload.email || '',
+          contact: payload.phone || ''
+        },
+        theme: { color: '#5B2A86' },
+        handler: function (response) {
+          fetch('/api/payments/razorpay-verify', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': csrfToken
+            },
+            body: JSON.stringify({
+              registrationId: reg.id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature
+            })
+          })
+            .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, json: j }; }); })
+            .then(function (res) {
+              if (res.ok && res.json && res.json.verified) {
+                renderConfirmation(res.json.registration || reg, payload, res.json.qrPass || null, res.json.receipt || null, null);
+              } else {
+                renderConfirmation(reg, payload, null, null, (res.json && res.json.error) || 'Payment verification is pending. Please retry or contact purplefestivalgujarat@gmail.com with your Registration ID.');
+              }
+            })
+            .catch(function () {
+              renderConfirmation(reg, payload, null, null, 'We could not confirm payment verification due to a network interruption. Do not pay twice — please check your email or contact purplefestivalgujarat@gmail.com.');
+            });
+        },
+        modal: {
+          ondismiss: function () {
+            renderConfirmation(reg, payload, null, null, 'Payment checkout was cancelled before completion. Your Exhibitor Registration ID is saved with payment status PENDING — you may retry payment or contact the Festival Secretariat.');
+          }
+        }
+      });
+      rzp.on('payment.failed', function () {
+        renderConfirmation(reg, payload, null, null, 'Payment could not be completed. Your Exhibitor Registration ID is saved with payment status PENDING — please try again or contact purplefestivalgujarat@gmail.com.');
+      });
+      rzp.open();
+    }
+
+    function renderConfirmation(reg, payload, qrPass, receipt, paymentNotice) {
       form.hidden = true;
       if (waveStepper) waveStepper.hidden = true;
       if (reviewPanel) reviewPanel.hidden = true;
       clearErrors();
 
       var regCode = reg && reg.registrationCode ? reg.registrationCode : '';
-      var status = reg && reg.status ? String(reg.status).toUpperCase() : (categoryCode === 'ATTENDEE' ? 'CONFIRMED' : 'SUBMITTED');
-      var isConfirmed = status === 'CONFIRMED';
+      var status = reg && reg.status ? String(reg.status).toUpperCase() : 'CONFIRMED';
+      var paymentStatus = reg && reg.paymentStatus ? String(reg.paymentStatus).toUpperCase() : 'NOT_REQUIRED';
+      var isConfirmed = status === 'CONFIRMED' || status === 'APPROVED';
       var catDisplay = (reg && reg.categoryName) ? reg.categoryName : categoryName;
-      var daysList = Array.isArray(reg && reg.attendingDays) ? reg.attendingDays.join(', ') : '';
+      var daysList = formatDayLabels(reg && reg.attendingDays).join(', ');
       var applicantEmail = payload && payload.email ? payload.email : '';
+      var qrToken = qrPass && qrPass.token ? String(qrPass.token) : '';
 
-      var statusBadgeText = isConfirmed ? 'Confirmed' : 'Submitted — Pending Coordinator Review';
-      var heading = isConfirmed
-        ? 'Your Attendee Registration Is Confirmed!'
-        : 'Application Submitted — Pending Coordinator Review';
+      var statusBadgeText = categoryCode === 'EXHIBITOR'
+        ? (paymentStatus === 'CAPTURED' ? 'Payment Verified & Confirmed' : (paymentStatus === 'PENDING' ? 'Application Recorded — Payment Pending' : 'Exhibitor Application Received'))
+        : (isConfirmed ? 'Registration Confirmed' : 'Submitted');
 
-      var desc = isConfirmed
-        ? 'Thank you for registering for Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara). Please save your official Registration ID below and quote it at the Registration Desk for check-in. No website account or QR pass is required.'
-        : 'Thank you for applying for Purple Festival Gujarat 2027. Submitting an application does not confirm approval or shift assignment. Our coordinators will review your application and communicate the decision and any assignments by email.';
+      var heading = categoryCode === 'EXHIBITOR'
+        ? (paymentStatus === 'CAPTURED' ? 'Your Exhibitor Stall Registration & Payment Are Confirmed!' : 'Your Exhibitor Registration Has Been Recorded')
+        : 'Your Delegate Registration Is Confirmed!';
+
+      var desc = categoryCode === 'EXHIBITOR'
+        ? (paymentNotice || 'Thank you for registering as an Exhibitor for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara). Please save your official Registration ID below.')
+        : 'Thank you for registering for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara). Please save your official Registration ID and event-day QR pass below for check-in at the Registration Desk.';
 
       var emailNotice = applicantEmail
-        ? 'A confirmation email has been queued for delivery to ' + applicantEmail + '. Official updates regarding your registration will be sent to this email address.'
-        : 'A confirmation email has been queued for delivery to your provided email address. Official updates regarding your registration will be sent via email.';
+        ? 'An acknowledgement email' + (qrToken ? ' along with your event-day QR pass and festival schedule summary' : '') + ' has been queued for ' + applicantEmail + '.'
+        : 'An acknowledgement email has been queued for your provided email address.';
+
+      var receiptHtml = '';
+      if (receipt && receipt.receiptNumber) {
+        receiptHtml =
+          '<div class="mt-4 rounded-xl border-2 border-emerald-600/30 bg-emerald-50 p-4 text-sm text-emerald-950">' +
+            '<p class="font-bold">Payment Receipt Confirmed</p>' +
+            '<p class="mt-1 text-xs">Receipt Number: <strong class="font-mono">' + escHtml(receipt.receiptNumber) + '</strong> &middot; Amount Paid: <strong>INR ' + escHtml(receipt.amountInr) + '</strong></p>' +
+          '</div>';
+      }
+
+      var qrHtml = '';
+      if (qrToken) {
+        qrHtml =
+          '<div class="mt-5 flex flex-col items-center rounded-xl border-2 border-[#5B2A86]/25 bg-white p-5 text-center">' +
+            '<p class="text-xs font-bold uppercase tracking-wide text-[#5B2A86]">Event-Day Check-In QR Pass</p>' +
+            '<div id="pfg-confirm-qr-box" class="mt-3 flex items-center justify-center rounded-lg border border-[#DCE5F7] bg-white p-3" aria-label="Event-day check-in QR code for ' + escHtml(regCode) + '"></div>' +
+            '<p class="mt-2 text-xs text-[#334068]">Present this QR code, your Registration ID (<strong>' + escHtml(regCode) + '</strong>), or your registered mobile number at the Vadodara Registration Desk.</p>' +
+            '<button type="button" id="pfg-print-pass-btn" class="mt-3 touch-target inline-flex items-center justify-center rounded-lg border-2 border-[#5B2A86] bg-white px-4 py-2 text-xs font-bold text-[#5B2A86] hover:bg-[#F2E9FE]">Print / Save Pass</button>' +
+          '</div>';
+      }
 
       if (confirmationPanel) {
         confirmationPanel.innerHTML =
@@ -681,27 +702,46 @@
             escHtml(statusBadgeText) +
           '</span>' +
           '<h2 class="mt-3 text-2xl font-bold text-[#202D59]">' + escHtml(heading) + '</h2>' +
-          '<p class="mt-2 text-sm leading-relaxed text-[#46537C]">' + escHtml(desc) + '</p>' +
+          '<p class="mt-2 text-sm leading-relaxed text-[#334068]">' + escHtml(desc) + '</p>' +
           (regCode
             ? '<div class="mt-5 rounded-xl border-2 border-[#202D59]/15 bg-[#F6F5FE] p-4">' +
                 '<p class="text-xs font-bold uppercase tracking-wide text-[#5B2A86]">Official Registration ID</p>' +
                 '<p data-registration-code="true" class="mt-1 font-mono text-2xl font-bold tracking-wider text-[#202D59]">' + escHtml(regCode) + '</p>' +
-                '<p class="mt-2 text-xs text-[#46537C]">Category: <strong>' + escHtml(catDisplay) + '</strong> &middot; Status: <strong>' + escHtml(status) + '</strong></p>' +
-                (daysList ? '<p class="mt-1 text-xs text-[#46537C]">Attending Days: <strong>' + escHtml(daysList) + '</strong></p>' : '') +
+                '<p class="mt-2 text-xs text-[#334068]">Category: <strong>' + escHtml(catDisplay) + '</strong> &middot; Status: <strong>' + escHtml(status) + '</strong></p>' +
+                (daysList ? '<p class="mt-1 text-xs text-[#334068]">Attending Days: <strong>' + escHtml(daysList) + '</strong></p>' : '') +
               '</div>'
             : '') +
+          receiptHtml +
+          qrHtml +
           '<div class="mt-4 rounded-xl border border-[#DCE5F7] bg-[#FAF9FF] p-4 text-sm text-[#202D59]">' +
             '<p class="font-semibold">Email Communication</p>' +
-            '<p class="mt-1 text-xs leading-relaxed text-[#46537C]">' + escHtml(emailNotice) + '</p>' +
+            '<p class="mt-1 text-xs leading-relaxed text-[#334068]">' + escHtml(emailNotice) + '</p>' +
           '</div>' +
-          '<div class="mt-4 rounded-xl border border-[#DCE5F7] bg-white p-4 text-xs leading-relaxed text-[#46537C]">' +
+          '<div class="mt-4 rounded-xl border border-[#DCE5F7] bg-white p-4 text-xs leading-relaxed text-[#334068]">' +
             '<p class="font-bold text-[#202D59]">Festival Secretariat Contact</p>' +
-            '<p class="mt-1">Need a correction or have accessibility questions? Email <a href="mailto:purplefestivalgujarat@gmail.com" class="font-semibold text-[#5B2A86] underline">purplefestivalgujarat@gmail.com</a> (quote your Registration ID) or call Radha Tandon (+91 99743 83920) / Satish Kapoor (+91 92117 60202).</p>' +
+            '<p class="mt-1">Need assistance? Email <a href="mailto:purplefestivalgujarat@gmail.com" class="font-semibold text-[#5B2A86] underline">purplefestivalgujarat@gmail.com</a> (quote your Registration ID) or call Radha Tandon (+91 99743 83920) / Satish Kapoor (+91 92117 60202).</p>' +
           '</div>' +
           '<div class="mt-6 flex flex-wrap gap-3">' +
             '<a href="/" class="touch-target inline-flex items-center justify-center rounded-lg bg-[#202D59] px-6 py-3 text-sm font-bold text-white hover:bg-[#5B2A86]">Return to Homepage</a>' +
-            '<a href="/apply" class="touch-target inline-flex items-center justify-center rounded-lg border-2 border-[#202D59] bg-white px-5 py-3 text-sm font-bold text-[#202D59] hover:bg-[#DDDDF9]">Register Another Category or Person</a>' +
+            '<a href="/apply" class="touch-target inline-flex items-center justify-center rounded-lg border-2 border-[#202D59] bg-white px-5 py-3 text-sm font-bold text-[#202D59] hover:bg-[#DDDDF9]">Register Another Person or Stall</a>' +
           '</div>';
+
+        if (qrToken && window.PFGQrCode && typeof window.PFGQrCode.renderToElement === 'function') {
+          var qrBox = document.getElementById('pfg-confirm-qr-box');
+          if (qrBox) {
+            window.PFGQrCode.renderToElement(qrBox, qrToken, {
+              width: 210,
+              ariaLabel: 'QR pass for Registration ID ' + regCode
+            });
+          }
+        }
+        var printBtn = document.getElementById('pfg-print-pass-btn');
+        if (printBtn) {
+          printBtn.addEventListener('click', function () {
+            window.print();
+          });
+        }
+
         confirmationPanel.hidden = false;
         confirmationPanel.focus();
         confirmationPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -710,6 +750,15 @@
 
     function submitRegistration(activeBtn) {
       if (submitting) return;
+      if (categoryCode === 'EXHIBITOR') {
+        var exErrs = validateStep(1);
+        if (Object.keys(exErrs).length > 0) {
+          var firstInv = renderInlineFieldErrors(exErrs);
+          showErrors('Please complete the highlighted fields before submitting.', exErrs);
+          if (firstInv && typeof firstInv.focus === 'function') firstInv.focus();
+          return;
+        }
+      }
       submitting = true;
       clearErrors();
 
@@ -738,7 +787,11 @@
         })
         .then(function (result) {
           if (result.ok && result.json && result.json.registration) {
-            renderConfirmation(result.json.registration, payload);
+            if (result.json.paymentRequired && result.json.paymentOrder) {
+              launchRazorpayCheckout(result.json.registration, result.json.paymentOrder, payload);
+              return;
+            }
+            renderConfirmation(result.json.registration, payload, result.json.qrPass || null, result.json.receipt || null, result.json.paymentNotice || null);
             return;
           }
           submitting = false;
@@ -753,6 +806,7 @@
           }
           var errMsg = (result.json && result.json.error) || 'Please review the highlighted fields and try again.';
           var errMap = (result.json && result.json.errors) || null;
+          if (errMap) renderInlineFieldErrors(errMap);
           showErrors(errMsg, errMap);
         })
         .catch(function () {

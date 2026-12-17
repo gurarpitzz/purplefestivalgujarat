@@ -52,6 +52,16 @@
   align-items: start;
 }
 
+/* Contact-only layout when FAQs are temporarily hidden pending organizer review */
+.pfg-ed-faq-section__grid--contact-only {
+  display: flex;
+  justify-content: center;
+}
+
+.pfg-ed-faq-section__grid--contact-only .pfg-ed-contact-card {
+  max-width: 440px;
+}
+
 /* --------------------------------------------------------------------------
    Left Column: Editorial Divider Accordion
    -------------------------------------------------------------------------- */

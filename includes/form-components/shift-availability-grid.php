@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * Reusable Form Component 3: Festival Day × Shift Availability Grid
  * Shared across /apply/volunteer and /apply/sli.
- * 21, 22, 23 Jan 2027 × Shift 1 (08:00–14:30 IST) & Shift 2 (14:00–20:30 IST).
+ * 28, 29, 30 Jan 2027 × Shift 1 (08:00–14:30 IST) & Shift 2 (14:00–20:30 IST).
  */
 
 if (!function_exists('pfgRenderShiftAvailabilityGrid')) {
@@ -18,9 +18,9 @@ if (!function_exists('pfgRenderShiftAvailabilityGrid')) {
         $isSli = strtoupper($categoryContext) === 'SLI';
 
         $days = [
-            ['code' => 'DAY_1', 'label' => 'Day 1 — Thursday, 21 January 2027', 'short' => 'Thu, 21 Jan 2027'],
-            ['code' => 'DAY_2', 'label' => 'Day 2 — Friday, 22 January 2027',   'short' => 'Fri, 22 Jan 2027'],
-            ['code' => 'DAY_3', 'label' => 'Day 3 — Saturday, 23 January 2027', 'short' => 'Sat, 23 Jan 2027'],
+            ['code' => 'DAY_1', 'label' => 'Day 1 — Thursday, 28 January 2027', 'short' => 'Thu, 28 Jan 2027'],
+            ['code' => 'DAY_2', 'label' => 'Day 2 — Friday, 29 January 2027',   'short' => 'Fri, 29 Jan 2027'],
+            ['code' => 'DAY_3', 'label' => 'Day 3 — Saturday, 30 January 2027', 'short' => 'Sat, 30 Jan 2027'],
         ];
 
         $note = $isSli
@@ -31,7 +31,7 @@ if (!function_exists('pfgRenderShiftAvailabilityGrid')) {
         ?>
         <fieldset class="min-w-0 max-w-full border-0 p-0" aria-describedby="pfg-shift-grid-help">
           <legend class="text-base font-bold text-[#202D59]">
-            Festival Day &amp; Shift Availability (21–23 January 2027) <span class="text-red-700" aria-hidden="true">*</span>
+            Festival Day &amp; Shift Availability (28–30 January 2027) <span class="text-red-700" aria-hidden="true">*</span>
           </legend>
           <p id="pfg-shift-grid-help" class="mt-1 text-sm text-[#46537C]">
             Select at least one shift slot when you are available to serve. All checkboxes start unselected.

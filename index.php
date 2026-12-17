@@ -192,7 +192,7 @@ $FALLBACK_PROGRAMME = [
         'id' => 'prog-4',
         'dayNumber' => 1,
         'timeSlot' => '14:00 – 16:30 IST',
-        'title' => 'Para Sports Championships — Opening Heats (25 Adaptive Disciplines)',
+        'title' => 'Sports Championships — Opening Heats (25 Adaptive Disciplines)',
         'category' => 'Inclusive Sports',
         'venueName' => 'Sama Indoor Stadium',
         'description' => 'Adaptive athletics, wheelchair basketball, boccia, blind cricket demonstrations, and inclusive youth sports.',
@@ -321,28 +321,10 @@ $FALLBACK_PARTNERS = [
 
 $FALLBACK_FAQS = [
     [
-        'id' => 'faq-1',
-        'category' => 'Registration',
-        'question' => 'Do I need to disclose a disability to attend Purple Festival Gujarat 2027?',
-        'answer' => 'No. Disability disclosure is completely optional, no diagnosis is required to request accommodations, and disclosure never restricts which category you may apply for. Persons with disabilities can register across any of our three registration categories: Attendee, Volunteer, or Sign Language Interpreter (SLI).',
-    ],
-    [
-        'id' => 'faq-2',
-        'category' => 'Accessibility',
-        'question' => 'How do I request Indian Sign Language (ISL), Braille, or wheelchair accommodations?',
-        'answer' => 'You can select your accommodation requirements during registration or update them anytime in your Participant Dashboard. Sensitive disability disclosures and accommodation free-text details are encrypted at rest and visible only to authorized accessibility coordinators.',
-    ],
-    [
         'id' => 'faq-3',
         'category' => 'Registration & Check-in',
         'question' => 'How do registration and check-in work at the Vadodara festival venues?',
-        'answer' => 'Register in one of three categories — Attendee, Volunteer, or Sign Language Interpreter (SLI) — to receive your official Registration ID (for example, PFG-2027-000100). Attendee registrations are confirmed directly, while Volunteer and SLI applications undergo organizer review. On festival days, present your Registration ID or registered name at the manual Vadodara Registration Desk for verification and attendance check-in.',
-    ],
-    [
-        'id' => 'faq-4',
-        'category' => 'Volunteers & SLI',
-        'question' => 'Does submitting a Volunteer or SLI application mean automatic approval?',
-        'answer' => 'No. Volunteer and Indian Sign Language Interpreter applications undergo review by festival coordinators. Once approved, you will receive your official confirmation, Registration ID status update, and duty schedule in your Participant Dashboard.',
+        'answer' => 'Register online to receive your official Registration ID and event-day QR pass. Present your Registration ID, registered phone number, or QR code at the Vadodara Registration Desk for verification and check-in.',
     ],
 ];
 
@@ -411,7 +393,7 @@ $FESTIVAL_HIGHLIGHTS = [
         'icon' => 'cpu',
     ],
     [
-        'title' => 'Para Sports Championships',
+        'title' => 'Sports Championships',
         'category' => '25 Adaptive Disciplines',
         'description' => 'Unified athletic events, wheelchair basketball, boccia, blind cricket, and inclusive youth sports hosted at Sama Indoor Stadium and university grounds.',
         'icon' => 'trophy',
@@ -665,18 +647,30 @@ if (empty($galleryItems)) {
     $galleryItems = $FALLBACK_GALLERY;
 }
 
+$showPublicFaqs = false;
+if (function_exists('getDb') && isset($pdo) && $pdo instanceof PDO && function_exists('pfgReadSystemSettingBool')) {
+    $showPublicFaqs = pfgReadSystemSettingBool($pdo, 'public_faqs_enabled', false);
+}
+
 $heroSection = $sectionsByKey['hero'] ?? null;
 $aboutSection = $sectionsByKey['about'] ?? null;
 $viksitSection = $sectionsByKey['viksit-bharat'] ?? null;
 $contactSection = $sectionsByKey['contact'] ?? null;
 
 $heroData = is_array($heroSection['data'] ?? null) ? $heroSection['data'] : [];
-$heroTitle = !empty($heroSection['title']) && trim((string)$heroSection['title']) !== ''
-    ? trim((string)$heroSection['title'])
-    : 'Inclusion, celebrated.';
-$heroBody = !empty($heroSection['body']) && trim((string)$heroSection['body']) !== ''
-    ? trim((string)$heroSection['body'])
-    : "India's landmark festival of inclusion, human dignity, assistive technology, Paralympic sport, and universal design across all 21 Benchmark Disabilities (RPwD Act 2016).";
+$rawHeroTitle = !empty($heroSection['title']) ? trim((string)$heroSection['title']) : '';
+$heroTitle = ($rawHeroTitle !== '' && strcasecmp($rawHeroTitle, 'Inclusion, celebrated.') !== 0)
+    ? $rawHeroTitle
+    : 'PURPLE FESTIVAL GUJARAT 2027';
+
+$rawHeroBody = !empty($heroSection['body']) ? trim((string)$heroSection['body']) : '';
+$isLegacyHeroBody = $rawHeroBody === ''
+    || stripos($rawHeroBody, "India's landmark festival") !== false
+    || stripos($rawHeroBody, '21 benchmark disabilities') !== false;
+$heroBody = $isLegacyHeroBody
+    ? 'Celebrating Ability, Building an Inclusive Gujarat'
+    : $rawHeroBody;
+
 $heroCtaLabel = !empty($heroData['primaryCtaLabel']) && trim((string)$heroData['primaryCtaLabel']) !== ''
     ? trim((string)$heroData['primaryCtaLabel'])
     : 'Apply Now';
@@ -686,22 +680,45 @@ $heroWebsiteUrl = $resolveSafeUrl(
     isset($heroData['website_url']) ? (string)$heroData['website_url'] : (isset($heroData['websiteUrl']) ? (string)$heroData['websiteUrl'] : null),
     false
 );
-$heroDatesLabel = !empty($heroData['dates']) && trim((string)$heroData['dates']) !== ''
-    ? trim((string)$heroData['dates'])
-    : '21–23 Jan 2027';
+$rawHeroDates = !empty($heroData['dates']) ? trim((string)$heroData['dates']) : '';
+$heroDatesLabel = ($rawHeroDates !== '' && !preg_match('/21\s*[–\-]\s*23/u', $rawHeroDates))
+    ? $rawHeroDates
+    : '28–30 January 2027';
 $heroLocationLabel = !empty($heroData['location']) && trim((string)$heroData['location']) !== ''
     ? trim((string)$heroData['location'])
     : 'Vadodara, Gujarat';
 
 $aboutData = is_array($aboutSection['data'] ?? null) ? $aboutSection['data'] : [];
-$stats = !empty($aboutData['stats']) && is_array($aboutData['stats'])
+$rawStats = !empty($aboutData['stats']) && is_array($aboutData['stats'])
     ? $aboutData['stats']
     : [
-        ['label' => 'Expected Attendees', 'value' => '5,000+'],
+        ['label' => 'Expected Participants', 'value' => '5,000+'],
         ['label' => 'Benchmark Disabilities', 'value' => '21'],
-        ['label' => 'Para Sports Disciplines', 'value' => '25'],
+        ['label' => 'Sports Disciplines', 'value' => '25'],
         ['label' => 'Days of Celebration', 'value' => '3'],
     ];
+$stats = [];
+foreach ($rawStats as $stItem) {
+    if (!is_array($stItem)) {
+        continue;
+    }
+    $stVal = trim((string)($stItem['value'] ?? ''));
+    $stLbl = trim((string)($stItem['label'] ?? ''));
+    if ($stVal === '500+') {
+        continue;
+    }
+    $stLbl = preg_replace('/\bExpected Attendees\b/i', 'Expected Participants', $stLbl) ?? $stLbl;
+    $stLbl = preg_replace('/\bAttendees\b/i', 'Participants', $stLbl) ?? $stLbl;
+    $stLbl = preg_replace('/\bPara[\s\-]+Sports\b/i', 'Sports', $stLbl) ?? $stLbl;
+    $stats[] = ['value' => $stVal, 'label' => $stLbl];
+}
+
+$rawAboutBody = !empty($aboutSection['body']) ? trim((string)$aboutSection['body']) : '';
+if ($rawAboutBody === '' || stripos($rawAboutBody, '500+') !== false || stripos($rawAboutBody, 'attendees') !== false) {
+    $aboutBodyText = 'Purple Festival Gujarat 2027 brings together 5,000+ participants with and without disabilities, educators, athletes, artists, technologists, and policy leaders for three days of inclusive celebration across Vadodara.';
+} else {
+    $aboutBodyText = $rawAboutBody;
+}
 
 $viksitData = is_array($viksitSection['data'] ?? null) ? $viksitSection['data'] : [];
 $contactData = is_array($contactSection['data'] ?? null) ? $contactSection['data'] : [];
@@ -725,16 +742,14 @@ foreach ($disabilityList as $dItem) {
 }
 
 $siteUrl = defined('APP_URL') ? rtrim((string)APP_URL, '/') : 'https://purplefestivalgujarat.com';
-$structuredData = [
-    '@context' => 'https://schema.org',
-    '@graph' => [
+$structuredGraph = [
         [
             '@type' => 'WebSite',
             '@id' => $siteUrl . '/#website',
             'url' => $siteUrl . '/',
             'name' => 'Purple Festival Gujarat 2027',
             'alternateName' => ['PurpleFest Gujarat 2027', 'PurpleFest Vadodara 2027'],
-            'description' => "Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara) — India's landmark festival of inclusion, accessibility, assistive technology, Paralympic sport, and universal design across all 21 Benchmark Disabilities.",
+            'description' => 'Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara) — Celebrating Ability, Building an Inclusive Gujarat across all 21 Benchmark Disabilities under the RPwD Act 2016.',
             'inLanguage' => 'en-IN',
             'publisher' => ['@id' => $siteUrl . '/#organization'],
         ],
@@ -760,15 +775,15 @@ $structuredData = [
             '@id' => $siteUrl . '/#festival-2027',
             'name' => 'Purple Festival Gujarat 2027',
             'alternateName' => ['PurpleFest Gujarat 2027', 'PurpleFest Vadodara 2027'],
-            'description' => "Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara) — India's landmark festival of inclusion, human dignity, assistive technology, Paralympic sport, and universal design across all 21 Benchmark Disabilities under the RPwD Act 2016.",
+            'description' => 'Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara) — Celebrating Ability, Building an Inclusive Gujarat across all 21 Benchmark Disabilities under the RPwD Act 2016.',
             'url' => $siteUrl . '/',
-            'startDate' => '2027-01-21T09:00:00+05:30',
-            'endDate' => '2027-01-23T21:00:00+05:30',
+            'startDate' => '2027-01-28T09:00:00+05:30',
+            'endDate' => '2027-01-30T21:00:00+05:30',
             'eventStatus' => 'https://schema.org/EventScheduled',
             'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
             'isAccessibleForFree' => true,
             'inLanguage' => ['en-IN', 'gu', 'hi'],
-            'keywords' => 'Purple Festival Gujarat 2027, PurpleFest 2027, Vadodara, Disability Inclusion, RPwD Act 2016, Para Sports 2027, Assistive Technology Expo 2027',
+            'keywords' => 'Purple Festival Gujarat 2027, PurpleFest 2027, Vadodara, Disability Inclusion, RPwD Act 2016, Sports Championships 2027, Assistive Technology Expo 2027',
             'image' => [$siteUrl . '/assets/logos/purple-festival.jpg'],
             'location' => [
                 '@type' => 'Place',
@@ -792,7 +807,7 @@ $structuredData = [
             ],
             'offers' => [
                 '@type' => 'Offer',
-                'name' => 'Free Registration — Purple Festival Gujarat 2027',
+                'name' => 'Free Delegate Registration — Purple Festival Gujarat 2027',
                 'url' => $siteUrl . '/apply',
                 'price' => '0',
                 'priceCurrency' => 'INR',
@@ -800,31 +815,40 @@ $structuredData = [
                 'validFrom' => '2026-11-01T00:00:00+05:30',
             ],
         ],
-        [
-            '@type' => 'FAQPage',
-            '@id' => $siteUrl . '/#faq',
-            'mainEntity' => array_map(static function (array $f): array {
-                return [
-                    '@type' => 'Question',
-                    'name' => $f['question'],
-                    'acceptedAnswer' => [
-                        '@type' => 'Answer',
-                        'text' => $f['answer'],
-                    ],
-                ];
-            }, $faqList),
-        ],
-    ],
+];
+if ($showPublicFaqs && !empty($faqList)) {
+    $structuredGraph[] = [
+        '@type' => 'FAQPage',
+        '@id' => $siteUrl . '/#faq',
+        'mainEntity' => array_map(static function (array $f): array {
+            return [
+                '@type' => 'Question',
+                'name' => $f['question'],
+                'acceptedAnswer' => [
+                    '@type' => 'Answer',
+                    'text' => $f['answer'],
+                ],
+            ];
+        }, $faqList),
+    ];
+}
+$structuredData = [
+    '@context' => 'https://schema.org',
+    '@graph' => $structuredGraph,
 ];
 
 $extraHeadHtml = (isset($extraHeadHtml) ? $extraHeadHtml . "\n" : '')
+    . '  <link rel="stylesheet" href="/assets/css/hero-tagline-smile.css?v=1" />' . "\n"
     . '  <link rel="stylesheet" href="/assets/css/viksit-section.css?v=1" />' . "\n"
     . '  <link rel="stylesheet" href="/assets/css/disabilities-section.css?v=2" />' . "\n"
     . '  <link rel="stylesheet" href="/assets/css/partners-section.css?v=2" />' . "\n"
     . '  <link rel="stylesheet" href="/assets/css/home-whats-on.css?v=1" />' . "\n"
     . '  <link rel="stylesheet" href="/assets/css/home-programme-highlights.css?v=1" />' . "\n"
-    . '  <link rel="stylesheet" href="/assets/css/home-festival-grounds.css?v=4" />' . "\n"
-    . '  <link rel="stylesheet" href="/assets/css/home-faq-contact.css?v=2" />';
+    . '  <link rel="stylesheet" href="/assets/css/home-festival-grounds.css?v=5" />' . "\n"
+    . '  <link rel="stylesheet" href="/assets/css/home-faq-contact.css?v=3" />';
+
+$extraFooterHtml = (isset($extraFooterHtml) ? $extraFooterHtml . "\n" : '')
+    . '  <script src="/assets/js/hero-tagline-smile.js?v=1"></script>';
 
 require_once __DIR__ . '/includes/header.php';
 
@@ -1051,10 +1075,13 @@ function renderHighlightIconSvg(string $iconName): string
         <?= htmlspecialchars($heroTitle, ENT_QUOTES, 'UTF-8') ?>
       </h1>
 
-      <!-- Balanced Hero Subtitle -->
-      <p class="pfg-hero-subtitle font-normal text-[#202D59]">
-        <?= htmlspecialchars($heroBody, ENT_QUOTES, 'UTF-8') ?>
-      </p>
+      <!-- Hero Tagline with Split Underline-to-Smile Micro-Animation -->
+      <div class="pfg-hero-tagline-wrap">
+        <p id="pfg-hero-tagline" class="pfg-hero-tagline">
+          <span class="pfg-hero-tagline__text"><?= htmlspecialchars($heroBody, ENT_QUOTES, 'UTF-8') ?></span>&#x2060;<span class="pfg-hero-tagline__smile-slot" aria-hidden="true"><svg class="pfg-hero-tagline__smile-svg" viewBox="0 0 26 24" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true"><circle cx="6.8" cy="8.2" r="1.85" fill="currentColor" /><circle cx="6.8" cy="15.8" r="1.85" fill="currentColor" /><path d="M 14.4 4.8 Q 20.8 12 14.4 19.2" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none" /></svg></span>
+          <svg class="pfg-hero-tagline__stage" aria-hidden="true" focusable="false"></svg>
+        </p>
+      </div>
 
       <!-- Single Prominent Centered #A459FF Apply Now CTA -->
       <div class="pfg-hero-cta-wrap flex flex-wrap items-center justify-center gap-4">
@@ -1080,7 +1107,7 @@ function renderHighlightIconSvg(string $iconName): string
       <!-- Clean Static Flat Authorized Purple Festival Emblem (full uncut above-the-fold fit) -->
       <div class="pfg-hero-emblem-wrap flex flex-col items-center">
         <?= renderPurpleFestEmblemSvg('pfg-hero-emblem-svg text-[#202D59]/85') ?>
-        <p class="pfg-hero-emblem-caption font-medium uppercase text-[#202D59]/75">
+        <p class="pfg-hero-emblem-caption font-bold uppercase text-[#161F42]">
           Purple Festival Gujarat 2027 &middot; <?= htmlspecialchars($heroLocationLabel, ENT_QUOTES, 'UTF-8') ?>
         </p>
       </div>
@@ -1109,7 +1136,7 @@ function renderHighlightIconSvg(string $iconName): string
     <div class="pfg-bordered-section__inner mx-auto max-w-7xl">
       <div class="grid gap-12 lg:grid-cols-12 lg:items-start">
         <div class="space-y-6 lg:col-span-7">
-          <p class="text-xs font-bold tracking-[0.2em] uppercase text-[#A459FF]">
+          <p class="text-xs font-bold tracking-[0.2em] uppercase text-[#6B21A8]">
             <?= htmlspecialchars(
                 !empty($aboutSection['subtitle'])
                     ? (string)$aboutSection['subtitle']
@@ -1130,16 +1157,10 @@ function renderHighlightIconSvg(string $iconName): string
                 'UTF-8'
             ) ?>
           </h2>
-          <p class="text-base leading-relaxed text-[#46537C] sm:text-lg">
-            <?= htmlspecialchars(
-                !empty($aboutSection['body'])
-                    ? (string)$aboutSection['body']
-                    : 'Purple Festival Gujarat 2027 brings together 5,000+ attendees, 500+ participants with and without disabilities, educators, para-athletes, artists, technologists, and policy leaders for three days of barrier-free celebration across Vadodara.',
-                ENT_QUOTES,
-                'UTF-8'
-            ) ?>
+          <p class="text-base leading-relaxed text-[#334068] sm:text-lg">
+            <?= htmlspecialchars($aboutBodyText, ENT_QUOTES, 'UTF-8') ?>
           </p>
-          <p class="text-base leading-relaxed text-[#46537C]">
+          <p class="text-lg font-medium leading-relaxed text-[#202D59] sm:text-[1.22rem]">
             Built around dignity, representation, and universal design, the festival elevates
             persons with disabilities as leaders, athletes, creators, and decision-makers —
             never as objects of sympathy.
@@ -1169,9 +1190,10 @@ function renderHighlightIconSvg(string $iconName): string
   $viksitEyebrow = !empty($viksitSection['subtitle'])
       ? (string)$viksitSection['subtitle']
       : "Aligned with India's Vision for 2047";
-  $viksitTitle = !empty($viksitSection['title'])
-      ? (string)$viksitSection['title']
-      : 'A Viksit Bharat Must Be an Inclusive Bharat.';
+  $rawViksitTitle = !empty($viksitSection['title']) ? trim((string)$viksitSection['title']) : '';
+  $viksitTitle = ($rawViksitTitle !== '' && stripos($rawViksitTitle, 'Must Be an Inclusive Bharat') === false)
+      ? $rawViksitTitle
+      : 'Inclusive Bharat, a path towards Viksit Bharat.';
   $viksitBody = !empty($viksitSection['body'])
       ? (string)$viksitSection['body']
       : "India's vision for Viksit Bharat@2047 is about progress that reaches every citizen. Purple Festival Gujarat 2027 advances accessible education, dignified livelihoods, assistive technology, and equal cultural participation as pillars of an inclusive nation.";
@@ -1362,7 +1384,7 @@ function renderHighlightIconSvg(string $iconName): string
       'headingId' => 'disabilities-heading',
       'eyebrow' => 'Rights of Persons with Disabilities Act, 2016',
       'title' => 'Understanding the 21 Specified Disabilities',
-      'subtitle' => "Every individual's access needs are unique. These categories are an educational guide — never a restrictive gate for festival participation.",
+      'subtitle' => 'Explore the 21 specified disabilities recognised under India’s Rights of Persons with Disabilities (RPwD) Act, 2016.',
       'showGuideCta' => true,
       'guideCtaHref' => '/accessibility#rpwd-disabilities',
       'showExplorer' => false,
@@ -1523,17 +1545,18 @@ function renderHighlightIconSvg(string $iconName): string
   </section>
 
   <!-- ============================================================
-       9. FAQs & CONTACT
+       9. CONTACT (FAQs temporarily hidden pending organizer review; data preserved in DB/CMS)
        ============================================================ -->
   <section
     id="contact"
-    aria-labelledby="faq-contact-heading"
-    class="pfg-ed-faq-section pfg-bordered-section"
+    aria-labelledby="<?= $showPublicFaqs ? 'faq-contact-heading' : 'festival-team-heading' ?>"
+    class="pfg-ed-faq-section pfg-bordered-section<?= $showPublicFaqs ? '' : ' pfg-ed-faq-section--contact-only' ?>"
   >
     <div class="pfg-ed-grounds__ornament pfg-ed-grounds__ornament--left" aria-hidden="true"></div>
     <div class="pfg-ed-grounds__ornament pfg-ed-grounds__ornament--right" aria-hidden="true"></div>
     <div class="pfg-ed-faq-section__inner pfg-bordered-section__inner">
-      <div class="pfg-ed-faq-section__grid">
+      <div class="pfg-ed-faq-section__grid<?= $showPublicFaqs ? '' : ' pfg-ed-faq-section__grid--contact-only' ?>">
+        <?php if ($showPublicFaqs && !empty($faqList)): ?>
         <div class="pfg-ed-faq__col">
           <h2 id="faq-contact-heading" class="pfg-ed-faq__heading">
             Frequently asked questions
@@ -1590,6 +1613,7 @@ function renderHighlightIconSvg(string $iconName): string
             <?php endforeach; ?>
           </div>
         </div>
+        <?php endif; ?>
 
         <aside
           aria-labelledby="festival-team-heading"

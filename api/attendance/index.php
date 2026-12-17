@@ -89,11 +89,11 @@ function pfgAttColumnExists(PDO $pdo, string $table, string $column): bool
 
 /**
  * Loads configurable festival dates and default attendance scope from system_settings,
- * defaulting to Gujarat 2027 dates ['2027-01-21', '2027-01-22', '2027-01-23'] and 'FESTIVAL_DAY'.
+ * defaulting to Gujarat 2027 dates ['2027-01-28', '2027-01-29', '2027-01-30'] and 'FESTIVAL_DAY'.
  */
 function pfgAttLoadConfig(PDO $pdo): array
 {
-    $defaultDates = ['2027-01-21', '2027-01-22', '2027-01-23'];
+    $defaultDates = ['2027-01-28', '2027-01-29', '2027-01-30'];
     $defaultScope = 'FESTIVAL_DAY';
 
     $dates = [];
@@ -210,6 +210,7 @@ function pfgAttComputeMetrics(PDO $pdo, string $editionId, string $scope, array 
 {
     $byCategory = [
         'ATTENDEE'  => ['registered' => 0, 'eligible' => 0, 'uniquePresent' => 0],
+        'EXHIBITOR' => ['registered' => 0, 'eligible' => 0, 'uniquePresent' => 0],
         'VOLUNTEER' => ['registered' => 0, 'eligible' => 0, 'uniquePresent' => 0],
         'SLI'       => ['registered' => 0, 'eligible' => 0, 'uniquePresent' => 0],
     ];

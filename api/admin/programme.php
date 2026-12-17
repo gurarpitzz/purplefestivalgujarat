@@ -44,11 +44,11 @@ function pfgProgEditionDays(PDO $pdo, string $editionId): array
     $st->execute([':id' => $editionId]);
     $row = $st->fetch(PDO::FETCH_ASSOC);
     try {
-        $start = new DateTimeImmutable(substr((string)($row['start_date'] ?? '2027-01-21'), 0, 10));
-        $end = new DateTimeImmutable(substr((string)($row['end_date'] ?? '2027-01-23'), 0, 10));
+        $start = new DateTimeImmutable(substr((string)($row['start_date'] ?? '2027-01-28'), 0, 10));
+        $end = new DateTimeImmutable(substr((string)($row['end_date'] ?? '2027-01-30'), 0, 10));
         $days = (int)$start->diff($end)->days + 1;
     } catch (Throwable $e) {
-        $start = new DateTimeImmutable('2027-01-21');
+        $start = new DateTimeImmutable('2027-01-28');
         $days = 3;
     }
     return [$start, max(1, min(14, $days))];

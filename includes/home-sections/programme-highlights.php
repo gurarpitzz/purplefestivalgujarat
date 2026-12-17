@@ -35,7 +35,7 @@ $pfgProgItems = isset($programme) && is_array($programme) ? array_values($progra
   <div class="pfg-ed-prog__inner">
     <div class="pfg-ed-prog__header">
       <div class="pfg-ed-prog__title-group">
-        <p class="pfg-ed-prog__eyebrow">Thursday, 21 January</p>
+        <p class="pfg-ed-prog__eyebrow">Thursday, 28 January &middot; Tentative Schedule (TBC)</p>
         <h2 id="programme-preview-heading" class="pfg-ed-prog__heading">Programme Highlights</h2>
       </div>
       <a href="/programme" class="pfg-ed-prog__cta">
@@ -47,7 +47,7 @@ $pfgProgItems = isset($programme) && is_array($programme) ? array_values($progra
     <?php if (!empty($pfgProgItems)): ?>
       <div class="pfg-ed-prog__table-wrap">
         <table class="pfg-ed-prog__table">
-          <caption class="sr-only">Thursday, 21 January 2027 Programme Highlights</caption>
+          <caption class="sr-only">Thursday, 28 January 2027 Programme Highlights (Subject to Confirmation)</caption>
           <thead class="pfg-ed-prog__thead">
             <tr class="pfg-ed-prog__head-row">
               <th scope="col" class="pfg-ed-prog__th pfg-ed-prog__col-time">Time</th>
@@ -87,7 +87,7 @@ $pfgProgItems = isset($programme) && is_array($programme) ? array_values($progra
       <div class="pfg-ed-prog__empty" role="status">
         <p class="pfg-ed-prog__empty-title">Programme schedule updates are in progress.</p>
         <p class="pfg-ed-prog__empty-copy">
-          Confirmed sessions for Thursday, 21 January through Saturday, 23 January 2027 will appear here once published.
+          Confirmed sessions for Thursday, 28 January through Saturday, 30 January 2027 will appear here once published.
           <a href="/programme" class="pfg-ed-prog__empty-link">Visit the full programme page</a> for the latest schedule details.
         </p>
       </div>

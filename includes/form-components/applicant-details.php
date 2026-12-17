@@ -177,9 +177,9 @@ if (!function_exists('pfgRenderRegistrationClosedCard')) {
             <?= $esc($categoryTitle) ?> Is Not Yet Open
           </h2>
           <p class="mt-2 text-sm leading-relaxed text-[#46537C]">
-            Public registration for Purple Festival Gujarat 2027 (21–23 January 2027, Vadodara) is currently closed while final preparations are underway. Please check back soon or contact the Festival Secretariat at
+            Public registration for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara) is currently closed while final preparations are underway. Please check back soon or contact the Festival Secretariat at
             <a href="mailto:purplefestivalgujarat@gmail.com" class="font-semibold text-[#5B2A86] underline">purplefestivalgujarat@gmail.com</a>
-            for announcements and accessibility inquiries.
+            for announcements and registration inquiries.
           </p>
           <div class="mt-6 flex flex-wrap gap-3">
             <a href="/" class="touch-target inline-flex items-center justify-center rounded-lg bg-[#202D59] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#5B2A86]">

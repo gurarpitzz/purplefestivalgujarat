@@ -64,7 +64,7 @@ $isAdmin = $isSuperadmin || $isAdminRole;
 $roleLabel = $isSuperadmin ? 'SUPERADMIN' : ($isAdminRole ? 'ADMIN' : 'RGST');
 
 // Load configurable festival dates and attendance scope from system_settings
-$festivalDates = ['2027-01-21', '2027-01-22', '2027-01-23'];
+$festivalDates = ['2027-01-28', '2027-01-29', '2027-01-30'];
 $attendanceScope = 'FESTIVAL_DAY';
 try {
     $cfgStmt = $pdo->prepare(
@@ -391,7 +391,7 @@ require_once dirname(__DIR__) . '/includes/header.php';
             Purple Festival Gujarat 2027 — Registration Desk
           </h1>
           <p class="text-xs text-[#C6B6D8]">
-            Manual 3-Day Attendance Verification &bull; Data-Minimized Desk View
+            QR Scan &amp; Registered Phone / ID 3-Day Check-In &bull; Data-Minimized Desk View
           </p>
         </div>
       </div>
@@ -501,8 +501,12 @@ require_once dirname(__DIR__) . '/includes/header.php';
           <p class="text-[11px] font-semibold uppercase tracking-wider text-[#C6B6D8]">By Category</p>
           <dl class="mt-1 space-y-0.5 text-xs">
             <div class="flex items-center justify-between gap-2">
-              <dt class="text-[#C6B6D8]">Attendee</dt>
+              <dt class="text-[#C6B6D8]">Delegate</dt>
               <dd id="kpi-cat-ATTENDEE" class="font-bold text-[#F9F7FC] tabular-nums">—</dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-[#C6B6D8]">Exhibitor</dt>
+              <dd id="kpi-cat-EXHIBITOR" class="font-bold text-[#F9F7FC] tabular-nums">—</dd>
             </div>
             <div class="flex items-center justify-between gap-2">
               <dt class="text-[#C6B6D8]">Volunteer</dt>
@@ -517,18 +521,84 @@ require_once dirname(__DIR__) . '/includes/header.php';
       </div>
     </section>
 
+    <!-- QR Code Check-In Scanner & Instant Token Verification (Section C) -->
+    <section aria-labelledby="rgst-qr-heading" class="rgst-card p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="rgst-qr-heading" class="text-sm font-bold uppercase tracking-wider text-[#D5B77B]">
+            QR Code Check-In &amp; Verification
+          </h2>
+          <p class="mt-0.5 text-xs text-[#C6B6D8]">
+            Scan participant QR code via camera/USB scanner or enter a Registration ID, with instant duplicate-scan protection.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="rgst-qr-camera-toggle"
+            class="rgst-btn inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#D5B77B]/60 bg-[#2A2236] px-4 py-2 text-xs font-bold text-[#F9F7FC] hover:bg-[#3A2F4B]"
+          >
+            Start Camera Scanner
+          </button>
+        </div>
+      </div>
+
+      <div id="rgst-qr-camera-region" class="mt-3 hidden max-w-sm overflow-hidden rounded-xl border border-[#9273B5]/40 bg-[#141219] p-2"></div>
+
+      <form id="rgst-qr-verify-form" class="mt-3 grid gap-3 md:grid-cols-[2fr_1fr_auto] md:items-end">
+        <div>
+          <label for="rgst-qr-input" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#C6B6D8]">
+            Scanned QR Token or Registration ID
+          </label>
+          <input
+            id="rgst-qr-input"
+            type="text"
+            class="rgst-input"
+            placeholder="Scan PFG27... QR token or enter PFG-2027-000100"
+            autocomplete="off"
+          />
+        </div>
+        <div>
+          <label for="rgst-qr-day-select" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#C6B6D8]">
+            Check-In Day
+          </label>
+          <select id="rgst-qr-day-select" class="rgst-select">
+            <?php foreach ($festivalDays as $dOpt): ?>
+              <option value="<?= htmlspecialchars($dOpt['date'], ENT_QUOTES, 'UTF-8') ?>" <?= $dOpt['date'] === $todayIst ? 'selected' : '' ?>>
+                <?= htmlspecialchars($dOpt['display'], ENT_QUOTES, 'UTF-8') ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <button
+          type="submit"
+          id="rgst-qr-verify-btn"
+          class="rgst-btn min-h-[44px] rounded-xl bg-[#D5B77B] px-5 py-2 text-sm font-bold text-[#17151C] hover:bg-[#E7CA90]"
+        >
+          Verify QR
+        </button>
+      </form>
+
+      <div
+        id="rgst-qr-result"
+        role="status"
+        aria-live="polite"
+        class="mt-4 hidden rounded-xl border p-4 text-sm"
+      ></div>
+    </section>
+
     <!-- Search & Filter Controls -->
     <section aria-label="Search and filter participants" class="rgst-card p-5">
       <form id="rgst-filter-form" class="rgst-filter-grid" role="search">
         <div>
           <label for="rgst-search-input" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#D5B77B]">
-            Search Registration ID / Name / Phone
+            Search Registered Phone / Registration ID / Name
           </label>
           <input
             id="rgst-search-input"
             type="search"
             class="rgst-input"
-            placeholder="e.g. PFG-2027-000100, participant name, or last 4 phone digits"
+            placeholder="e.g. 9876543210, PFG-2027-000100, or participant name"
             autocomplete="off"
           />
         </div>
@@ -539,7 +609,8 @@ require_once dirname(__DIR__) . '/includes/header.php';
           </label>
           <select id="rgst-category-filter" class="rgst-select">
             <option value="ALL">All Categories</option>
-            <option value="ATTENDEE">Attendee</option>
+            <option value="ATTENDEE">Delegate</option>
+            <option value="EXHIBITOR">Exhibitor</option>
             <option value="VOLUNTEER">Volunteer</option>
             <option value="SLI">SLI Interpreter</option>
           </select>
@@ -796,6 +867,7 @@ require_once dirname(__DIR__) . '/includes/header.php';
 <script>
 window.__PFG_RGST_BOOTSTRAP__ = <?= pfgSafeJsonForScript($bootstrapData) ?>;
 </script>
-<script src="/assets/js/rgst-desk.js"></script>
+<script src="/assets/js/html5-qrcode.min.js"></script>
+<script src="/assets/js/rgst-desk.js?v=2"></script>
 
 <?php require_once dirname(__DIR__) . '/includes/footer.php'; ?>

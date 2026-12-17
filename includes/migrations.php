@@ -19,7 +19,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 
 if (!defined('PFG_REQUIRED_SCHEMA_VERSION')) {
-    define('PFG_REQUIRED_SCHEMA_VERSION', '013_accountless_public_registration');
+    define('PFG_REQUIRED_SCHEMA_VERSION', '014_exhibitor_qr_dates_28_30_jan');
 }
 
 if (!function_exists('pfgCreateDirectPdo')) {

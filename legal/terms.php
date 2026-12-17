@@ -40,7 +40,7 @@ require_once dirname(__DIR__) . '/includes/header.php';
           Terms of Participation &amp; Code of Conduct
         </h1>
         <p class="mt-2 text-sm text-[#4B4257]">
-          Purple Festival Gujarat 2027 &middot; 21–23 January 2027 &middot; Vadodara, Gujarat
+          Purple Festival Gujarat 2027 &middot; 28–30 January 2027 &middot; Vadodara, Gujarat
         </p>
       </div>
 

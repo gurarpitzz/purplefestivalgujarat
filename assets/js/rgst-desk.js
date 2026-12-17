@@ -7,9 +7,9 @@
   var days = Array.isArray(bootstrap.days) && bootstrap.days.length > 0
     ? bootstrap.days
     : [
-        { date: "2027-01-21", dayNumber: 1, label: "Day 1", shortDate: "21 Jan", display: "Day 1 (21 Jan)" },
-        { date: "2027-01-22", dayNumber: 2, label: "Day 2", shortDate: "22 Jan", display: "Day 2 (22 Jan)" },
-        { date: "2027-01-23", dayNumber: 3, label: "Day 3", shortDate: "23 Jan", display: "Day 3 (23 Jan)" }
+        { date: "2027-01-28", dayNumber: 1, label: "Day 1", shortDate: "28 Jan", display: "Day 1 (28 Jan)" },
+        { date: "2027-01-29", dayNumber: 2, label: "Day 2", shortDate: "29 Jan", display: "Day 2 (29 Jan)" },
+        { date: "2027-01-30", dayNumber: 3, label: "Day 3", shortDate: "30 Jan", display: "Day 3 (30 Jan)" }
       ];
   var operator = bootstrap.operator || {
     id: "",
@@ -201,7 +201,7 @@
     }
 
     if (metrics.byCategory) {
-      var cats = ["ATTENDEE", "VOLUNTEER", "SLI"];
+      var cats = ["ATTENDEE", "EXHIBITOR", "VOLUNTEER", "SLI"];
       for (var c = 0; c < cats.length; c++) {
         var code = cats[c];
         var catEl = document.getElementById("kpi-cat-" + code);
@@ -876,6 +876,154 @@
         .finally(function () {
           window.location.href = "/login";
         });
+    });
+  }
+
+  // QR Verification & Camera Scanner Controls (Section C)
+  var qrForm = document.getElementById("rgst-qr-verify-form");
+  var qrInput = document.getElementById("rgst-qr-input");
+  var qrDaySelect = document.getElementById("rgst-qr-day-select");
+  var qrResultEl = document.getElementById("rgst-qr-result");
+  var qrCamToggleBtn = document.getElementById("rgst-qr-camera-toggle");
+  var qrCamRegion = document.getElementById("rgst-qr-camera-region");
+  var html5QrScanner = null;
+  var qrCamActive = false;
+
+  function renderQrResult(data) {
+    if (!qrResultEl) return;
+    qrResultEl.classList.remove("hidden");
+    var isValid = !!(data && data.valid);
+    var isDup = !!(data && data.alreadyCheckedIn);
+    var borderCls = isValid
+      ? "border-emerald-400/70 bg-emerald-950/50 text-emerald-100"
+      : (isDup ? "border-amber-400/70 bg-amber-950/50 text-amber-100" : "border-red-400/70 bg-red-950/50 text-red-100");
+    qrResultEl.className = "mt-4 rounded-xl border p-4 text-sm " + borderCls;
+
+    var headerText = isValid
+      ? "Valid Pass — Ready to Check In"
+      : (isDup ? "Duplicate Scan — Already Checked In" : (data && data.reason ? data.reason : "Invalid Pass"));
+
+    var metaHtml = "";
+    if (data && data.participantName) {
+      metaHtml += '<p class="mt-1 text-xs"><strong>' + escapeHtml(data.participantName) + '</strong> &middot; ' +
+        '<span class="font-mono">' + escapeHtml(data.registrationCode || "") + '</span> &middot; ' +
+        escapeHtml(data.categoryName || data.categoryCode || "") + '</p>';
+    }
+    if (isDup && data.existingCheckin && data.existingCheckin.checkedInAtIst) {
+      metaHtml += '<p class="mt-1 text-xs">Checked in at: <strong>' + escapeHtml(data.existingCheckin.checkedInAtIst) + '</strong> (' + escapeHtml(data.existingCheckin.venueLabel || "Desk") + ')</p>';
+    }
+
+    var actionHtml = "";
+    if (isValid && data.credentialId) {
+      actionHtml = '<div class="mt-3"><button type="button" id="rgst-qr-confirm-btn" class="rgst-btn min-h-[42px] rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-500">Confirm Entry Check-In</button></div>';
+    }
+
+    qrResultEl.innerHTML =
+      '<p class="font-bold">' + escapeHtml(headerText) + '</p>' +
+      '<p class="mt-0.5 text-xs">' + escapeHtml((data && data.message) || "") + '</p>' +
+      metaHtml +
+      actionHtml;
+
+    var confirmBtn = document.getElementById("rgst-qr-confirm-btn");
+    if (confirmBtn && data && data.credentialId) {
+      confirmBtn.addEventListener("click", async function () {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Confirming...";
+        try {
+          var station = getSelectedStation();
+          var attDate = qrDaySelect ? qrDaySelect.value : (days[0] && days[0].date);
+          var cRes = await apiFetch("/api/checkins/confirm", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              credentialId: data.credentialId,
+              stationId: station.id,
+              venueLabel: station.name,
+              attendanceDate: attDate,
+              method: qrCamActive ? "QR_CAMERA" : "USB_SCANNER"
+            })
+          });
+          var cJson = await cRes.json().catch(function () { return {}; });
+          if (cRes.ok && cJson.success) {
+            qrResultEl.className = "mt-4 rounded-xl border border-emerald-400/80 bg-emerald-900/60 p-4 text-sm text-emerald-50";
+            qrResultEl.innerHTML = '<p class="font-bold">Checked In Successfully</p><p class="mt-1 text-xs">' +
+              escapeHtml(data.participantName || "") + ' (' + escapeHtml(data.registrationCode || "") + ') marked present for ' + escapeHtml(attDate || "") + '.</p>';
+            if (qrInput) qrInput.value = "";
+            loadRoster(false);
+          } else {
+            renderQrResult({
+              valid: false,
+              alreadyCheckedIn: !!cJson.alreadyCheckedIn,
+              reason: cJson.alreadyCheckedIn ? "ALREADY_CHECKED_IN" : "ERROR",
+              message: cJson.message || cJson.error || "Unable to confirm check-in.",
+              participantName: data.participantName,
+              registrationCode: data.registrationCode,
+              categoryName: data.categoryName
+            });
+          }
+        } catch (err) {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "Confirm Entry Check-In";
+        }
+      });
+    }
+  }
+
+  async function verifyQrToken(rawVal) {
+    var token = String(rawVal || "").trim();
+    if (!token) return;
+    try {
+      var attDate = qrDaySelect ? qrDaySelect.value : "";
+      var res = await apiFetch("/api/qr/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: token, attendanceDate: attDate })
+      });
+      var json = await res.json().catch(function () { return {}; });
+      renderQrResult(json);
+    } catch (err) {
+      renderQrResult({ valid: false, reason: "NETWORK_ERROR", message: "Could not reach verification endpoint." });
+    }
+  }
+
+  if (qrForm) {
+    qrForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (qrInput) verifyQrToken(qrInput.value);
+    });
+  }
+
+  if (qrCamToggleBtn && qrCamRegion) {
+    qrCamToggleBtn.addEventListener("click", function () {
+      if (qrCamActive && html5QrScanner) {
+        html5QrScanner.stop().catch(function () {}).finally(function () {
+          qrCamActive = false;
+          qrCamRegion.classList.add("hidden");
+          qrCamToggleBtn.textContent = "Start Camera Scanner";
+        });
+        return;
+      }
+      if (typeof window.Html5Qrcode !== "function") {
+        renderQrResult({ valid: false, reason: "CAMERA_UNAVAILABLE", message: "Camera QR library not loaded. Use USB scanner or paste Registration ID." });
+        return;
+      }
+      qrCamRegion.classList.remove("hidden");
+      html5QrScanner = new window.Html5Qrcode("rgst-qr-camera-region");
+      html5QrScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        function (decodedText) {
+          if (qrInput) qrInput.value = decodedText;
+          verifyQrToken(decodedText);
+        },
+        function () {}
+      ).then(function () {
+        qrCamActive = true;
+        qrCamToggleBtn.textContent = "Stop Camera Scanner";
+      }).catch(function () {
+        qrCamRegion.classList.add("hidden");
+        renderQrResult({ valid: false, reason: "CAMERA_DENIED", message: "Camera access unavailable. Use a USB QR scanner or type/paste the Registration ID." });
+      });
     });
   }
 

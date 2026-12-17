@@ -80,7 +80,7 @@
 
 /* Section Heading */
 .pfg-ed-grounds__heading {
-  margin: 0 0 clamp(1.5rem, 2.8vw, 2.25rem);
+  margin: 0 0 0.6rem;
   font-family: var(--font-display, "Plus Jakarta Sans", var(--font-dm-sans, "DM Sans"), ui-sans-serif, system-ui, -apple-system, Arial, sans-serif);
   font-size: clamp(2.1rem, 4vw, 3.1rem);
   font-weight: 800;
@@ -89,6 +89,66 @@
   color: #2B0A3D;
   max-width: 100%;
   overflow-wrap: break-word;
+}
+
+.pfg-ed-grounds__lead {
+  margin: 0 0 clamp(1.5rem, 2.8vw, 2.25rem);
+  font-size: clamp(0.96rem, 1.2vw, 1.08rem);
+  line-height: 1.55;
+  color: #3D2B4C;
+  max-width: 62ch;
+}
+
+.pfg-ed-grounds__venue-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+
+.pfg-ed-grounds__venue-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.1rem;
+  padding: clamp(1.35rem, 2.4vw, 1.75rem);
+  border-radius: 0.75rem;
+  border: 1.5px solid rgba(43, 10, 61, 0.16);
+  background-color: #FFFFFF;
+  box-shadow: 0 2px 10px rgba(43, 10, 61, 0.05);
+}
+
+.pfg-ed-grounds__venue-meta {
+  min-width: 0;
+}
+
+.pfg-ed-grounds__map-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0.62rem 1.2rem;
+  border-radius: 0.45rem;
+  border: 2px solid transparent;
+  background-color: #5B2A86;
+  color: #FFFFFF;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.pfg-ed-grounds__map-link:hover,
+.pfg-ed-grounds__map-link:focus-visible {
+  background-color: #3F1964;
+  color: #FFFFFF;
+}
+
+.pfg-ed-grounds__map-link:focus-visible {
+  outline: 3px solid #2B0A3D;
+  outline-offset: 3px;
 }
 
 /* Asymmetric 2-Column 3-Photo Gallery Mosaic */
@@ -342,10 +402,23 @@ html[data-contrast="high"] .pfg-ed-grounds__ornament {
 }
 
 html[data-contrast="high"] .pfg-ed-grounds__heading,
+html[data-contrast="high"] .pfg-ed-grounds__lead,
 html[data-contrast="high"] .pfg-ed-grounds__caption,
 html[data-contrast="high"] .pfg-ed-grounds__venue-name,
 html[data-contrast="high"] .pfg-ed-grounds__venue-addr {
   color: #FFFFFF;
+}
+
+html[data-contrast="high"] .pfg-ed-grounds__venue-card {
+  background-color: #000000;
+  border: 2px solid #FFFFFF;
+  box-shadow: none;
+}
+
+html[data-contrast="high"] .pfg-ed-grounds__map-link {
+  background-color: #FFFFFF;
+  color: #000000;
+  border-color: #FFFFFF;
 }
 
 html[data-contrast="high"] .pfg-ed-grounds__media {
@@ -384,10 +457,23 @@ html[data-contrast="yellow-black"] .pfg-ed-grounds__ornament {
 }
 
 html[data-contrast="yellow-black"] .pfg-ed-grounds__heading,
+html[data-contrast="yellow-black"] .pfg-ed-grounds__lead,
 html[data-contrast="yellow-black"] .pfg-ed-grounds__caption,
 html[data-contrast="yellow-black"] .pfg-ed-grounds__venue-name,
 html[data-contrast="yellow-black"] .pfg-ed-grounds__venue-addr {
   color: #FFEA00;
+}
+
+html[data-contrast="yellow-black"] .pfg-ed-grounds__venue-card {
+  background-color: #000000;
+  border: 2px solid #FFEA00;
+  box-shadow: none;
+}
+
+html[data-contrast="yellow-black"] .pfg-ed-grounds__map-link {
+  background-color: #FFEA00;
+  color: #000000;
+  border-color: #FFEA00;
 }
 
 html[data-contrast="yellow-black"] .pfg-ed-grounds__media {

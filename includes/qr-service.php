@@ -16,6 +16,9 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/config.php';
+if (is_file(__DIR__ . '/qr-matrix.php')) {
+    require_once __DIR__ . '/qr-matrix.php';
+}
 if (is_file(__DIR__ . '/database.php')) {
     require_once __DIR__ . '/database.php';
 }
@@ -130,20 +133,21 @@ if (!function_exists('reconstructQrTokenForCredential')) {
 
 if (!function_exists('generateQrSvgDataUrl')) {
     /**
-     * Generates a lightweight SVG data URL placeholder/badge or server-side notice;
-     * client pages render the full ISO/IEC 18004 QR matrix via /assets/js/qrcode-gen.js.
+     * Generates a scannable ISO/IEC 18004 SVG data URL using pure-PHP QR encoding (zero external calls).
      */
     function generateQrSvgDataUrl(string $payload): string
     {
+        if (function_exists('pfgGenerateQrSvg')) {
+            try {
+                $svg = pfgGenerateQrSvg($payload, 220, '#17151C', '#FFFFFF');
+                return 'data:image/svg+xml;charset=utf-8,' . rawurlencode($svg);
+            } catch (Throwable $e) {
+                // Fall back safely
+            }
+        }
         $escaped = htmlspecialchars($payload, ENT_QUOTES, 'UTF-8');
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">'
             . '<rect width="240" height="240" fill="#F9F7FC"/>'
-            . '<rect x="16" y="16" width="56" height="56" fill="none" stroke="#17151C" stroke-width="8"/>'
-            . '<rect x="32" y="32" width="24" height="24" fill="#17151C"/>'
-            . '<rect x="168" y="16" width="56" height="56" fill="none" stroke="#17151C" stroke-width="8"/>'
-            . '<rect x="184" y="32" width="24" height="24" fill="#17151C"/>'
-            . '<rect x="16" y="168" width="56" height="56" fill="none" stroke="#17151C" stroke-width="8"/>'
-            . '<rect x="32" y="184" width="24" height="24" fill="#17151C"/>'
             . '<text x="120" y="125" text-anchor="middle" font-family="monospace" font-size="11" fill="#17151C">'
             . $escaped
             . '</text></svg>';
@@ -324,7 +328,7 @@ if (!function_exists('issueCredentialForRegistration')) {
             ':credential_code' => $finalCode,
             ':token_hash'      => $tokenHash,
             ':registration_id' => $reg['id'],
-            ':user_id'         => $reg['user_id'],
+            ':user_id'         => !empty($reg['user_id']) ? $reg['user_id'] : null,
             ':edition_id'      => $reg['edition_id'],
             ':category_code'   => $reg['category_code'],
             ':status'          => 'ACTIVE',
@@ -802,7 +806,7 @@ if (!function_exists('confirmParticipantCheckin')) {
                 ':edition_id'        => $credential['edition_id'],
                 ':credential_id'     => $credential['id'],
                 ':registration_id'   => $credential['registration_id'],
-                ':user_id'           => $credential['user_id'],
+                ':user_id'           => !empty($credential['user_id']) ? $credential['user_id'] : null,
                 ':operator_user_id'  => $operatorUserId,
                 ':station_id'        => ($stationId !== null && $stationId !== '') ? $stationId : null,
                 ':venue_label'       => $venueLabel !== '' ? $venueLabel : 'Main Gate — Sama Indoor Stadium',

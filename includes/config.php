@@ -683,10 +683,10 @@ if (!defined('FESTIVAL_NAME')) {
     define('FESTIVAL_NAME', 'Purple Festival Gujarat 2027');
 }
 if (!defined('FESTIVAL_TAGLINE')) {
-    define('FESTIVAL_TAGLINE', 'Where inclusion becomes a celebration.');
+    define('FESTIVAL_TAGLINE', 'Celebrating Ability, Building an Inclusive Gujarat');
 }
 if (!defined('FESTIVAL_DATES_DISPLAY')) {
-    define('FESTIVAL_DATES_DISPLAY', '21–23 January 2027');
+    define('FESTIVAL_DATES_DISPLAY', '28–30 January 2027');
 }
 if (!defined('FESTIVAL_LOCATION_DISPLAY')) {
     define('FESTIVAL_LOCATION_DISPLAY', 'Vadodara, Gujarat');
@@ -1031,8 +1031,8 @@ if (!defined('OCCUPATION_OPTIONS')) {
 
 if (!defined('FESTIVAL_DAYS')) {
     define('FESTIVAL_DAYS', [
-        ['code' => 'DAY_1', 'label' => 'Day 1 — 21 January 2027', 'isoDate' => '2027-01-21'],
-        ['code' => 'DAY_2', 'label' => 'Day 2 — 22 January 2027', 'isoDate' => '2027-01-22'],
-        ['code' => 'DAY_3', 'label' => 'Day 3 — 23 January 2027', 'isoDate' => '2027-01-23'],
+        ['code' => 'DAY_1', 'label' => 'Day 1 — 28 January 2027', 'isoDate' => '2027-01-28'],
+        ['code' => 'DAY_2', 'label' => 'Day 2 — 29 January 2027', 'isoDate' => '2027-01-29'],
+        ['code' => 'DAY_3', 'label' => 'Day 3 — 30 January 2027', 'isoDate' => '2027-01-30'],
     ]);
 }

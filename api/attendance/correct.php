@@ -54,7 +54,7 @@ function pfgAttCorrIsOverrideActor(array $user): bool
 
 function pfgAttCorrLoadConfig(PDO $pdo): array
 {
-    $defaultDates = ['2027-01-21', '2027-01-22', '2027-01-23'];
+    $defaultDates = ['2027-01-28', '2027-01-29', '2027-01-30'];
     $defaultScope = 'FESTIVAL_DAY';
     $dates = [];
     $scope = $defaultScope;
