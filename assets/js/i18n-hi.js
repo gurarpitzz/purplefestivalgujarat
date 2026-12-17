@@ -1420,6 +1420,7 @@
       "Contact Festival Secretariat": "उत्सव सचिवालय से संपर्क करें",
       "Contact Secretariat": "सचिवालय से संपर्क करें",
       "All 21 Specified Disabilities": "सभी 21 निर्दिष्ट दिव्यांगताएँ",
+      "Explore all 21 disabilities": "सभी 21 दिव्यांगताएँ देखें",
       "Explore the 21 specified disability categories recognised under the RPwD Act, 2016.": "RPwD अधिनियम, 2016 के अंतर्गत मान्यता प्राप्त 21 निर्दिष्ट दिव्यांगता श्रेणियों को जानें।",
       "Explore the 21 specified disabilities recognised under India's Rights of Persons with Disabilities (RPwD) Act, 2016.": "भारत के दिव्यांगजन अधिकार (RPwD) अधिनियम, 2016 के अंतर्गत मान्यता प्राप्त 21 निर्दिष्ट दिव्यांगताओं को जानें।",
       "Questions for the Festival Secretariat?": "उत्सव सचिवालय के लिए कोई प्रश्न?",

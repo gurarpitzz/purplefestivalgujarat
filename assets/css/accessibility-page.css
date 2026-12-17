@@ -141,21 +141,31 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
 
 .pfg-a11y-container {
   width: 100%;
-  max-width: 1060px;
+  max-width: 1360px;
   margin-left: auto;
   margin-right: auto;
-  padding-left: clamp(1.25rem, 4.5vw, 2.5rem);
-  padding-right: clamp(1.25rem, 4.5vw, 2.5rem);
+  padding-left: clamp(1.25rem, 4.5vw, 3.25rem);
+  padding-right: clamp(1.25rem, 4.5vw, 3.25rem);
 }
 
 /* ==========================================================================
-   3. DEEP ROYAL PLUM HERO WITH FULL-HEIGHT GUJARATI BANNER ORNAMENT
+   3. FULL-VIEWPORT FIRST FOLD: DEEP ROYAL PLUM HERO + ON-THIS-PAGE BAR
    ========================================================================== */
+.pfg-a11y-fold {
+  min-height: calc(100vh - 76px);
+  min-height: calc(100svh - 76px);
+  display: flex;
+  flex-direction: column;
+}
+
 .pfg-a11y-hero {
   position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
   background-color: var(--pfg-a11y-plum);
   color: #fbf7ee;
-  padding: clamp(2.4rem, 4.6vw, 3.85rem) 0;
+  padding: clamp(3rem, 6vh, 5.25rem) 0;
   overflow: hidden;
   isolation: isolate;
 }
@@ -166,7 +176,7 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
 }
 
 .pfg-a11y-hero__content {
-  max-width: 40rem;
+  max-width: 44rem;
 }
 
 .pfg-a11y-hero__ornament-band {
@@ -186,7 +196,7 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
   display: block;
   height: 100%;
   width: auto;
-  max-width: 40vw;
+  max-width: 44vw;
   object-fit: cover;
   object-position: right center;
   user-select: none;
@@ -195,26 +205,26 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
 
 @media (min-width: 960px) {
   .pfg-a11y-hero__content {
-    max-width: min(41rem, calc(100% - 21rem));
+    max-width: min(44rem, calc(100% - 23rem));
   }
 }
 
 @media (max-width: 1120px) and (min-width: 861px) {
   .pfg-a11y-hero__motif {
-    max-width: 34vw;
+    max-width: 36vw;
   }
 
   .pfg-a11y-hero__content {
-    max-width: calc(100% - 17.5rem);
+    max-width: calc(100% - 18.5rem);
   }
 }
 
 .pfg-a11y-hero__eyebrow {
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.9rem;
   font-family: var(--pfg-a11y-sans);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.17em;
   text-transform: uppercase;
   color: var(--pfg-a11y-gold);
 }
@@ -222,29 +232,29 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
 .pfg-a11y-hero__title {
   margin: 0;
   font-family: var(--pfg-a11y-serif);
-  font-size: clamp(2.1rem, 4.1vw, 3.1rem);
+  font-size: clamp(2.45rem, 4.8vw, 3.85rem);
   font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
+  line-height: 1.06;
+  letter-spacing: -0.022em;
   color: #ffffff;
-  max-width: 22ch;
+  max-width: 18ch;
 }
 
 .pfg-a11y-hero__lead {
-  margin: 1.15rem 0 0;
+  margin: 1.35rem 0 0;
   font-family: var(--pfg-a11y-serif);
-  font-size: clamp(1.02rem, 1.5vw, 1.2rem);
-  line-height: 1.58;
+  font-size: clamp(1.06rem, 1.55vw, 1.28rem);
+  line-height: 1.62;
   color: rgba(251, 247, 238, 0.92);
-  max-width: 54ch;
+  max-width: 52ch;
 }
 
 .pfg-a11y-hero__actions {
-  margin-top: 1.75rem;
+  margin-top: 2.1rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.9rem;
+  gap: 1rem;
 }
 
 .pfg-a11y-btn-gold {
@@ -314,6 +324,7 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
    4. "ON THIS PAGE" EDITORIAL JUMP BAR
    ========================================================================== */
 .pfg-a11y-toc {
+  flex-shrink: 0;
   background-color: var(--pfg-a11y-ivory);
   border-bottom: 1px solid var(--pfg-a11y-rule);
 }
@@ -322,8 +333,43 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.75rem;
-  padding: 0.95rem 0;
+  justify-content: flex-start;
+  gap: 0.5rem 1.5rem;
+  padding: 0.95rem 15.5rem 0.95rem 0;
+}
+
+.pfg-a11y-toc__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.pfg-a11y-toc__scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--pfg-a11y-rule);
+  font-family: var(--pfg-a11y-sans);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--pfg-a11y-plum-btn);
+  text-decoration: none;
+  transition: color 150ms ease, transform 150ms ease;
+}
+
+.pfg-a11y-toc__scroll-cue:hover {
+  color: var(--pfg-a11y-plum-ink);
+  transform: translateY(2px);
+}
+
+.pfg-a11y-toc__scroll-cue:focus-visible {
+  outline: 3px solid var(--pfg-a11y-plum-btn);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
 .pfg-a11y-toc__label {
@@ -551,11 +597,87 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
 
 /* ==========================================================================
    8. 21 SPECIFIED DISABILITIES DIRECTORY (#rpwd-disabilities)
+      Full-width 2-column split: left-aligned 21 disabilities + right figurine chain
    ========================================================================== */
 .pfg-a11y-directory {
   background-color: var(--pfg-a11y-ivory);
-  padding: clamp(2.75rem, 5vw, 4rem) 0 clamp(3rem, 5.5vw, 4.5rem);
-  scroll-margin-top: 5.5rem;
+  padding: clamp(3rem, 5.5vw, 4.75rem) 0 clamp(3.5rem, 6vw, 5.25rem);
+  scroll-margin-top: 4.85rem;
+}
+
+.pfg-a11y-directory__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 372px);
+  gap: clamp(2rem, 4.5vw, 4.5rem);
+  align-items: start;
+}
+
+.pfg-a11y-directory__main {
+  text-align: left;
+  min-width: 0;
+}
+
+/* Right-side running vertical chain of diverse inclusive figurines */
+.pfg-a11y-figurines {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: 0.25rem;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pfg-a11y-figurines__track {
+  position: relative;
+  width: 100%;
+  max-width: 336px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Subtle decorative dotted flow line weaving behind the chain of people */
+.pfg-a11y-figurines__track::before {
+  content: "";
+  position: absolute;
+  top: 2.5rem;
+  bottom: 2.5rem;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(93, 33, 134, 0.22) 0,
+    rgba(93, 33, 134, 0.22) 6px,
+    transparent 6px,
+    transparent 15px
+  );
+  z-index: 0;
+}
+
+.pfg-a11y-figurines__segment {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+}
+
+.pfg-a11y-figurines__segment + .pfg-a11y-figurines__segment {
+  margin-top: -2.1rem;
+}
+
+.pfg-a11y-figurines__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgba(43, 10, 61, 0.05));
+}
+
+/* Keep right-rail length cleanly balanced when user filters down the list */
+.pfg-a11y-figurines[data-visible-panels="2"] [data-chain-segment="3"],
+.pfg-a11y-figurines[data-visible-panels="1"] [data-chain-segment="2"],
+.pfg-a11y-figurines[data-visible-panels="1"] [data-chain-segment="3"] {
+  display: none;
 }
 
 .pfg-a11y-directory__act {
@@ -874,6 +996,41 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
 /* ==========================================================================
    10. RESPONSIVE & 400% ZOOM REFLOW (<= 780px, 390px, 320px)
    ========================================================================== */
+@media (max-width: 980px) {
+  .pfg-a11y-directory__split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+
+  .pfg-a11y-figurines {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--pfg-a11y-rule);
+  }
+
+  .pfg-a11y-figurines__track {
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: start;
+  }
+
+  .pfg-a11y-figurines__track::before {
+    display: none;
+  }
+
+  .pfg-a11y-figurines__segment + .pfg-a11y-figurines__segment {
+    margin-top: 0;
+  }
+
+  /* On mobile/tablet, show compact trio side-by-side cleanly */
+  .pfg-a11y-figurines[data-visible-panels="2"] [data-chain-segment="3"],
+  .pfg-a11y-figurines[data-visible-panels="1"] [data-chain-segment="2"],
+  .pfg-a11y-figurines[data-visible-panels="1"] [data-chain-segment="3"] {
+    display: block;
+  }
+}
+
 @media (max-width: 920px) {
   .pfg-a11y-help__grid {
     grid-template-columns: minmax(0, 1fr);
@@ -882,12 +1039,44 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
 }
 
 @media (max-width: 860px) {
+  .pfg-a11y-fold {
+    min-height: calc(100svh - 68px);
+  }
+
   .pfg-a11y-hero__ornament-band {
     display: none;
   }
 }
 
+@media (max-width: 600px) {
+  .pfg-a11y-figurines__track {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 340px;
+    margin: 0 auto;
+  }
+
+  .pfg-a11y-figurines [data-chain-segment="2"],
+  .pfg-a11y-figurines [data-chain-segment="3"] {
+    display: none !important;
+  }
+
+  .pfg-a11y-toc__scroll-cue {
+    width: 100%;
+  }
+}
+
 @media (max-width: 780px) {
+  .pfg-a11y-toc__nav {
+    padding: 0.85rem 0 4.25rem;
+    gap: 0.35rem 1.25rem;
+  }
+
+  .pfg-a11y-toc__scroll-cue {
+    padding-left: 0;
+    border-left: none;
+    width: 100%;
+  }
+
   .pfg-a11y-support__row,
   .pfg-a11y-venues__row {
     grid-template-columns: minmax(0, 1fr);
@@ -987,8 +1176,13 @@ html[data-contrast="high"] .pfg-a11y-directory__reset {
 }
 
 html[data-contrast="high"] .pfg-a11y-hero__ornament-band,
-html[data-contrast="high"] .pfg-a11y-hero__motif {
+html[data-contrast="high"] .pfg-a11y-hero__motif,
+html[data-contrast="high"] .pfg-a11y-figurines {
   display: none !important;
+}
+
+html[data-contrast="high"] .pfg-a11y-directory__split {
+  grid-template-columns: minmax(0, 1fr) !important;
 }
 
 html[data-contrast="yellow-black"] body > header,
@@ -1034,7 +1228,12 @@ html[data-contrast="yellow-black"] .pfg-a11y-directory__reset {
 }
 
 html[data-contrast="yellow-black"] .pfg-a11y-hero__ornament-band,
-html[data-contrast="yellow-black"] .pfg-a11y-hero__motif {
+html[data-contrast="yellow-black"] .pfg-a11y-hero__motif,
+html[data-contrast="yellow-black"] .pfg-a11y-figurines {
   display: none !important;
+}
+
+html[data-contrast="yellow-black"] .pfg-a11y-directory__split {
+  grid-template-columns: minmax(0, 1fr) !important;
 }
 

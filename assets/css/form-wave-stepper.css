@@ -185,7 +185,7 @@
 }
 
 /* ==========================================================================
-   Integrated 4-Step Progress Indicator (Wave/Line Track + 4 Nodes)
+   Integrated 4-Step Progress Indicator (Clean Single Line + Smooth Nodes)
    ========================================================================== */
 .pfg-wave-stepper {
   margin: 0 0 1.65rem;
@@ -199,37 +199,42 @@
   width: 100%;
 }
 
-.pfg-wave-stepper__svg {
+.pfg-wave-stepper__rail {
   position: absolute;
-  top: 4px;
-  left: 10%;
-  width: 80%;
-  height: 36px;
+  top: 22px;
+  left: calc(100% / (var(--pfg-step-count, 4) * 2));
+  right: calc(100% / (var(--pfg-step-count, 4) * 2));
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 9999px;
+  overflow: hidden;
   pointer-events: none;
   z-index: 1;
-  overflow: visible;
 }
 
 .pfg-wave-stepper__track {
-  fill: none;
-  stroke: #dfd3f2;
-  stroke-width: 3.2;
-  stroke-linecap: round;
+  position: absolute;
+  inset: 0;
+  background-color: #e6dcf5;
+  border-radius: 9999px;
 }
 
 .pfg-wave-stepper__fill {
-  fill: none;
-  stroke: #7625d6;
-  stroke-width: 3.6;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #6e22d4 0%, #8b3dff 100%);
+  border-radius: 9999px;
+  transform-origin: left center;
+  transform: scaleX(var(--pfg-step-progress, 0));
+  will-change: transform;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pfg-wave-stepper__nodes {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--pfg-step-count, 4), minmax(0, 1fr));
   gap: 0.35rem;
   list-style: none;
   margin: 0;
@@ -268,14 +273,19 @@
   width: 36px;
   height: 36px;
   border-radius: 9999px;
-  border: 2px solid #c3b2de;
+  border: 2px solid #c9bae2;
   background-color: #ffffff;
   color: #18224a;
   font-size: 0.92rem;
   font-weight: 800;
   line-height: 1;
   box-shadow: 0 0 0 3px #ffffff;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+  transition:
+    background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pfg-wave-stepper__node:hover .pfg-wave-stepper__circle {
@@ -294,6 +304,7 @@
   border-color: #6e22d4;
   background-color: #6e22d4;
   color: #ffffff;
+  transform: scale(1.06);
   box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px rgba(110, 34, 212, 0.22);
 }
 
@@ -302,6 +313,7 @@
   border-color: #6e22d4;
   background-color: #6e22d4;
   color: #ffffff;
+  transform: scale(1);
   box-shadow: 0 0 0 3px #ffffff;
 }
 
@@ -320,6 +332,7 @@
   line-height: 1.25;
   color: #18224a;
   overflow-wrap: break-word;
+  transition: color 280ms ease;
 }
 
 .pfg-wave-stepper__item.is-active .pfg-wave-stepper__label {
@@ -495,7 +508,7 @@
 }
 
 /* Inside-card cleaner sections for Steps 3 & 4 (avoid heavy double boxes) */
-.pfg-reg-card .pfg-wizard-step > section {
+.pfg-reg-card .pfg-wizard-step>section {
   border: 0 !important;
   border-radius: 0 !important;
   padding: 0 !important;
@@ -503,7 +516,7 @@
   box-shadow: none !important;
 }
 
-.pfg-reg-card .pfg-wizard-step > section + section {
+.pfg-reg-card .pfg-wizard-step>section+section {
   margin-top: 1.75rem;
   padding-top: 1.65rem !important;
   border-top: 1px solid rgba(43, 10, 61, 0.14) !important;
@@ -615,10 +628,8 @@
     padding: 1.2rem 1rem 1.5rem;
   }
 
-  .pfg-wave-stepper__svg {
-    left: 11%;
-    width: 78%;
-    top: 2px;
+  .pfg-wave-stepper__rail {
+    height: 3.5px;
   }
 
   .pfg-wave-stepper__circle {
@@ -671,7 +682,12 @@
    Reduced Motion
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
+
   .pfg-wave-stepper__fill,
+  .pfg-wave-stepper__label {
+    transition: none !important;
+  }
+
   .pfg-wave-stepper__circle,
   .pfg-wizard-btn-next,
   .pfg-reg-card .pfg-choice-box {
@@ -681,6 +697,10 @@
 }
 
 html[data-reduced-motion="true"] .pfg-wave-stepper__fill,
+html[data-reduced-motion="true"] .pfg-wave-stepper__label {
+  transition: none !important;
+}
+
 html[data-reduced-motion="true"] .pfg-wave-stepper__circle,
 html[data-reduced-motion="true"] .pfg-wizard-btn-next,
 html[data-reduced-motion="true"] .pfg-reg-card .pfg-choice-box {
@@ -708,11 +728,11 @@ html[data-reduced-motion="true"] .pfg-reg-card .pfg-choice-box {
 }
 
 :is(html[data-contrast="high"], html.high-contrast) .pfg-wave-stepper__track {
-  stroke: rgba(255, 255, 255, 0.45) !important;
+  background: rgba(255, 255, 255, 0.4) !important;
 }
 
 :is(html[data-contrast="high"], html.high-contrast) .pfg-wave-stepper__fill {
-  stroke: #ffffff !important;
+  background: #ffffff !important;
 }
 
 :is(html[data-contrast="high"], html.high-contrast) .pfg-wave-stepper__circle {
@@ -759,11 +779,11 @@ html[data-reduced-motion="true"] .pfg-reg-card .pfg-choice-box {
 }
 
 :is(html[data-contrast="yellow-black"], html.yellow-black) .pfg-wave-stepper__track {
-  stroke: rgba(255, 234, 0, 0.45) !important;
+  background: rgba(255, 234, 0, 0.4) !important;
 }
 
 :is(html[data-contrast="yellow-black"], html.yellow-black) .pfg-wave-stepper__fill {
-  stroke: #ffea00 !important;
+  background: #ffea00 !important;
 }
 
 :is(html[data-contrast="yellow-black"], html.yellow-black) .pfg-wave-stepper__circle {

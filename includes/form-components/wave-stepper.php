@@ -87,29 +87,23 @@ if (!function_exists('pfgRenderWaveStepper')) {
   class="pfg-wave-stepper"
   data-wave-stepper="true"
   data-total-steps="<?= $total ?>"
+  style="--pfg-step-count: <?= $total ?>;"
 >
   <p id="pfg-wave-step-counter" class="sr-only" aria-live="polite">
     Step 1 of <?= $total ?>: <?= $esc($firstTitle) ?>
   </p>
 
   <div class="pfg-wave-stepper__stage">
-    <!-- Subtle flowing purple wave connector running through the 4 nodes -->
-    <svg
-      class="pfg-wave-stepper__svg"
-      viewBox="0 0 600 36"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <path
-        class="pfg-wave-stepper__track"
-        d="M 10 18 C 60 11, 140 25, 200 18 C 260 11, 340 25, 400 18 C 460 11, 540 25, 590 18"
-      />
-      <path
+    <!-- Clean single straight horizontal progress line connecting all step nodes -->
+    <div class="pfg-wave-stepper__rail" aria-hidden="true">
+      <div class="pfg-wave-stepper__track"></div>
+      <div
         id="pfg-wave-progress-path"
         class="pfg-wave-stepper__fill"
-        d="M 10 18 C 60 11, 140 25, 200 18 C 260 11, 340 25, 400 18 C 460 11, 540 25, 590 18"
-      />
-    </svg>
+        data-progress="0"
+        style="--pfg-step-progress: 0;"
+      ></div>
+    </div>
 
     <ol class="pfg-wave-stepper__nodes">
       <?php foreach ($steps as $idx => $st):

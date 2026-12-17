@@ -52,7 +52,7 @@ $bootData = [
 $pageTitle = 'Delegate Registration | Purple Festival Gujarat 2027';
 $pageDescription = 'Register as a Delegate for Purple Festival Gujarat 2027 (28–30 January 2027, Vadodara). Free online registration with official Registration ID and event-day QR pass.';
 $extraHeadHtml = (isset($extraHeadHtml) ? $extraHeadHtml . "\n" : '')
-    . '  <link rel="stylesheet" href="/assets/css/form-wave-stepper.css?v=2" />';
+    . '  <link rel="stylesheet" href="/assets/css/form-wave-stepper.css?v=3" />';
 
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -314,5 +314,5 @@ require_once __DIR__ . '/../includes/header.php';
 <script>window.__PFG_FORM_BOOT__ = <?= pfgSafeJsonForScript($bootData) ?>;</script>
 <script src="/assets/js/qrcode-gen.js?v=2"></script>
 <script src="/assets/js/shared-accessibility.js?v=2"></script>
-<script src="/assets/js/category-forms.js?v=4"></script>
+<script src="/assets/js/category-forms.js?v=5"></script>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

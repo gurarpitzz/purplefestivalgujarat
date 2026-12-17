@@ -91,22 +91,132 @@
     var confirmationPanel = document.getElementById('pfg-confirmation-panel');
 
     var waveStepper = document.getElementById('pfg-wave-stepper');
-    var waveProgressPath = document.getElementById('pfg-wave-progress-path');
+    var waveProgressFill = document.getElementById('pfg-wave-progress-path');
     var waveStepCounter = document.getElementById('pfg-wave-step-counter');
     var waveStepTitle = document.getElementById('pfg-wave-step-title');
     var wizardSteps = Array.prototype.slice.call(form.querySelectorAll('[data-wizard-step]'));
     var totalSteps = wizardSteps.length;
     var currentStep = 1;
-    var wavePathLen = 0;
 
-    if (waveProgressPath && typeof waveProgressPath.getTotalLength === 'function') {
-      try {
-        wavePathLen = waveProgressPath.getTotalLength();
-        waveProgressPath.style.strokeDasharray = wavePathLen + ' ' + wavePathLen;
-        waveProgressPath.style.strokeDashoffset = String(wavePathLen);
-      } catch (e) {
-        wavePathLen = 0;
+    function computeStepCompletion(stepNum) {
+      if (categoryCode === 'ATTENDEE') {
+        if (stepNum === 1) {
+          var fn = getFieldValue(form, 'fullName');
+          var fnScore = fn.length >= 2 ? 1 : (fn.length === 1 ? 0.35 : 0);
+
+          var em = getFieldValue(form, 'email');
+          var emScore = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)
+            ? 1
+            : (/^[^\s@]+@/.test(em) ? 0.65 : (em.length >= 2 ? 0.3 : 0));
+
+          var phDigits = getFieldValue(form, 'phone').replace(/\D/g, '');
+          var phScore = phDigits.length >= 7 ? 1 : (phDigits.length >= 4 ? 0.55 : (phDigits.length >= 1 ? 0.25 : 0));
+
+          var countryValid = getFieldValue(form, 'country').length >= 2;
+          var reqScore = (fnScore + emScore + phScore) / 3;
+
+          if (fnScore === 1 && emScore === 1 && phScore === 1 && countryValid) {
+            return 1;
+          }
+
+          var optFilled = 0;
+          if (getFieldValue(form, 'preferredLanguage')) optFilled += 1;
+          if (getFieldValue(form, 'cityDistrict')) optFilled += 1;
+          if (getFieldValue(form, 'state')) optFilled += 1;
+
+          var combined = reqScore + (optFilled * 0.05);
+          if (!countryValid) {
+            combined = Math.min(combined, 0.72);
+          }
+          return Math.max(0, Math.min(0.84, combined));
+        }
+
+        if (stepNum === 2) {
+          var items = [];
+          var pwdVal = getRadioValue(form, 'isPersonWithDisability');
+          items.push((pwdVal === 'YES' || pwdVal === 'NO') ? 1 : 0);
+
+          var ag = getRadioValue(form, 'ageGroup');
+          items.push(ag ? 1 : 0);
+
+          var behalf = !!(document.getElementById('pfg-registering-behalf') && document.getElementById('pfg-registering-behalf').checked);
+          if (ag === 'UNDER_18' || behalf) {
+            var gn = getFieldValue(form, 'guardianName');
+            items.push(gn.length >= 2 ? 1 : (gn.length === 1 ? 0.4 : 0));
+            items.push(getFieldValue(form, 'guardianRelationship') ? 1 : 0);
+          }
+
+          var tags = getCheckedValues(form, 'selfIdentificationTags[]');
+          items.push(tags.length > 0 ? 1 : 0);
+
+          var sum = 0;
+          var allDone = true;
+          for (var i = 0; i < items.length; i += 1) {
+            sum += items[i];
+            if (items[i] < 1) allDone = false;
+          }
+          if (allDone) return 1;
+
+          var base = items.length > 0 ? (sum / items.length) : 0;
+          var opt2 = 0;
+          if (getFieldValue(form, 'gender')) opt2 += 1;
+          if (getFieldValue(form, 'organizationName')) opt2 += 1;
+          if (getFieldValue(form, 'designation')) opt2 += 1;
+          if (pwdVal === 'YES' && (getCheckedValues(form, 'disabilityCategoryCodes[]').length > 0 || getFieldValue(form, 'disabilitySelfDescription'))) {
+            opt2 += 1;
+          }
+          return Math.max(0, Math.min(0.85, base + (opt2 * 0.04)));
+        }
+
+        if (stepNum === 3) {
+          return getCheckedValues(form, 'attendingDays[]').length > 0 ? 1 : 0;
+        }
+
+        return 1;
       }
+
+      // Generic fallback for any future multi-step wizard form
+      var panel = wizardSteps[stepNum - 1];
+      if (!panel) return 0;
+      var reqEls = panel.querySelectorAll('input[required]:not([type="hidden"]), select[required], textarea[required]');
+      if (!reqEls.length) return 0;
+      var seenNames = {};
+      var total = 0;
+      var filled = 0;
+      reqEls.forEach(function (el) {
+        if (el.closest('[hidden]')) return;
+        var key = (el.type === 'radio' || el.type === 'checkbox') ? (el.name || el.id) : (el.name || el.id || String(total));
+        if (seenNames[key]) return;
+        seenNames[key] = true;
+        total += 1;
+        if (el.type === 'radio') {
+          if (getRadioValue(form, el.name)) filled += 1;
+        } else if (el.type === 'checkbox') {
+          if (el.checked) filled += 1;
+        } else if ((el.value || '').trim().length > 0) {
+          filled += 1;
+        }
+      });
+      return total > 0 ? (filled / total) : 0;
+    }
+
+    function updateStepperProgress() {
+      if (!waveProgressFill || totalSteps <= 1) return;
+      var segments = totalSteps - 1;
+      var fraction = 0;
+
+      if (currentStep >= totalSteps) {
+        fraction = 1;
+      } else {
+        var stepFill = computeStepCompletion(currentStep);
+        var segProgress = stepFill > 0.001 ? (0.14 + Math.min(1, stepFill) * 0.72) : 0;
+        fraction = ((currentStep - 1) + segProgress) / segments;
+      }
+
+      fraction = Math.max(0, Math.min(1, fraction));
+      var formatted = fraction.toFixed(4);
+      waveProgressFill.style.setProperty('--pfg-step-progress', formatted);
+      waveProgressFill.setAttribute('data-progress', formatted);
     }
 
     function getStepTitle(stepNum) {
@@ -162,12 +272,14 @@
       if (wrap && wrap.classList.contains('pfg-has-error')) {
         clearFieldWrapError(wrap);
       }
+      updateStepperProgress();
     });
     form.addEventListener('change', function (ev) {
       var wrap = ev.target && ev.target.closest ? ev.target.closest('[data-field-wrap]') : null;
       if (wrap && wrap.classList.contains('pfg-has-error')) {
         clearFieldWrapError(wrap);
       }
+      updateStepperProgress();
     });
 
     function validateStep(stepNum) {
@@ -265,10 +377,7 @@
         });
       }
 
-      if (waveProgressPath && wavePathLen > 0) {
-        var fraction = totalSteps > 1 ? (currentStep - 1) / (totalSteps - 1) : 1;
-        waveProgressPath.style.strokeDashoffset = String(Math.max(0, wavePathLen * (1 - fraction)));
-      }
+      updateStepperProgress();
 
       if (waveStepCounter) {
         waveStepCounter.textContent = 'Step ' + currentStep + ' of ' + totalSteps + ': ' + getStepTitle(currentStep);
@@ -382,6 +491,7 @@
       document.querySelectorAll('[data-ec-star="true"]').forEach(function (el) {
         el.classList.toggle('hidden', !ecReq);
       });
+      updateStepperProgress();
     }
 
     function syncExhibitorConditionals() {
@@ -517,8 +627,8 @@
       var loc = [p.cityDistrict, p.state, p.country].filter(Boolean).join(', ');
       var pwdLabel = p.isPersonWithDisability === 'YES'
         ? 'Yes' + (Array.isArray(p.disabilityCategoryCodes) && p.disabilityCategoryCodes.length > 0
-            ? ' (' + p.disabilityCategoryCodes.length + ' category option(s) selected, stored confidentially)'
-            : ' (stored confidentially)')
+          ? ' (' + p.disabilityCategoryCodes.length + ' category option(s) selected, stored confidentially)'
+          : ' (stored confidentially)')
         : (p.isPersonWithDisability === 'NO' ? 'No' : 'Not selected');
 
       var rows = [
@@ -546,7 +656,7 @@
         return '<div class="rounded-xl border border-[#DCE5F7] bg-[#FAF9FF] px-4 py-3">' +
           '<dt class="text-xs font-semibold uppercase tracking-wide text-[#334068]">' + escHtml(pair[0]) + '</dt>' +
           '<dd class="mt-1 text-sm font-bold text-[#202D59] break-words">' + escHtml(pair[1]) + '</dd>' +
-        '</div>';
+          '</div>';
       }).join('');
 
       reviewPanel.innerHTML =
@@ -555,8 +665,8 @@
         '<p class="mt-1 text-sm text-[#334068]">Please verify your contact details carefully before submitting. Your official Registration ID and updates will be sent to your email address.</p>' +
         '<dl class="mt-5 grid gap-3 sm:grid-cols-2">' + dlHtml + '</dl>' +
         '<div class="mt-6 flex flex-wrap items-center justify-between gap-3">' +
-          '<button type="button" id="pfg-btn-edit-details" class="touch-target inline-flex items-center justify-center rounded-lg border-2 border-[#202D59] bg-white px-5 py-3 text-sm font-bold text-[#202D59] hover:bg-[#DDDDF9]">Edit Details</button>' +
-          '<button type="button" id="pfg-btn-confirm-submit" class="touch-target inline-flex items-center justify-center rounded-lg bg-[#6D28D9] px-7 py-3 text-base font-bold text-white hover:bg-[#5B21B6] disabled:opacity-50">Confirm &amp; Submit</button>' +
+        '<button type="button" id="pfg-btn-edit-details" class="touch-target inline-flex items-center justify-center rounded-lg border-2 border-[#202D59] bg-white px-5 py-3 text-sm font-bold text-[#202D59] hover:bg-[#DDDDF9]">Edit Details</button>' +
+        '<button type="button" id="pfg-btn-confirm-submit" class="touch-target inline-flex items-center justify-center rounded-lg bg-[#6D28D9] px-7 py-3 text-base font-bold text-white hover:bg-[#5B21B6] disabled:opacity-50">Confirm &amp; Submit</button>' +
         '</div>';
 
       form.hidden = true;
@@ -679,8 +789,8 @@
       if (receipt && receipt.receiptNumber) {
         receiptHtml =
           '<div class="mt-4 rounded-xl border-2 border-emerald-600/30 bg-emerald-50 p-4 text-sm text-emerald-950">' +
-            '<p class="font-bold">Payment Receipt Confirmed</p>' +
-            '<p class="mt-1 text-xs">Receipt Number: <strong class="font-mono">' + escHtml(receipt.receiptNumber) + '</strong> &middot; Amount Paid: <strong>INR ' + escHtml(receipt.amountInr) + '</strong></p>' +
+          '<p class="font-bold">Payment Receipt Confirmed</p>' +
+          '<p class="mt-1 text-xs">Receipt Number: <strong class="font-mono">' + escHtml(receipt.receiptNumber) + '</strong> &middot; Amount Paid: <strong>INR ' + escHtml(receipt.amountInr) + '</strong></p>' +
           '</div>';
       }
 
@@ -688,42 +798,42 @@
       if (qrToken) {
         qrHtml =
           '<div class="mt-5 flex flex-col items-center rounded-xl border-2 border-[#5B2A86]/25 bg-white p-5 text-center">' +
-            '<p class="text-xs font-bold uppercase tracking-wide text-[#5B2A86]">Event-Day Check-In QR Pass</p>' +
-            '<div id="pfg-confirm-qr-box" class="mt-3 flex items-center justify-center rounded-lg border border-[#DCE5F7] bg-white p-3" aria-label="Event-day check-in QR code for ' + escHtml(regCode) + '"></div>' +
-            '<p class="mt-2 text-xs text-[#334068]">Present this QR code, your Registration ID (<strong>' + escHtml(regCode) + '</strong>), or your registered mobile number at the Vadodara Registration Desk.</p>' +
-            '<button type="button" id="pfg-print-pass-btn" class="mt-3 touch-target inline-flex items-center justify-center rounded-lg border-2 border-[#5B2A86] bg-white px-4 py-2 text-xs font-bold text-[#5B2A86] hover:bg-[#F2E9FE]">Print / Save Pass</button>' +
+          '<p class="text-xs font-bold uppercase tracking-wide text-[#5B2A86]">Event-Day Check-In QR Pass</p>' +
+          '<div id="pfg-confirm-qr-box" class="mt-3 flex items-center justify-center rounded-lg border border-[#DCE5F7] bg-white p-3" aria-label="Event-day check-in QR code for ' + escHtml(regCode) + '"></div>' +
+          '<p class="mt-2 text-xs text-[#334068]">Present this QR code, your Registration ID (<strong>' + escHtml(regCode) + '</strong>), or your registered mobile number at the Vadodara Registration Desk.</p>' +
+          '<button type="button" id="pfg-print-pass-btn" class="mt-3 touch-target inline-flex items-center justify-center rounded-lg border-2 border-[#5B2A86] bg-white px-4 py-2 text-xs font-bold text-[#5B2A86] hover:bg-[#F2E9FE]">Print / Save Pass</button>' +
           '</div>';
       }
 
       if (confirmationPanel) {
         confirmationPanel.innerHTML =
           '<span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ' +
-            (isConfirmed ? 'bg-emerald-100 text-emerald-900' : 'bg-[#F2E9FE] text-[#5B2A86]') + '">' +
-            escHtml(statusBadgeText) +
+          (isConfirmed ? 'bg-emerald-100 text-emerald-900' : 'bg-[#F2E9FE] text-[#5B2A86]') + '">' +
+          escHtml(statusBadgeText) +
           '</span>' +
           '<h2 class="mt-3 text-2xl font-bold text-[#202D59]">' + escHtml(heading) + '</h2>' +
           '<p class="mt-2 text-sm leading-relaxed text-[#334068]">' + escHtml(desc) + '</p>' +
           (regCode
             ? '<div class="mt-5 rounded-xl border-2 border-[#202D59]/15 bg-[#F6F5FE] p-4">' +
-                '<p class="text-xs font-bold uppercase tracking-wide text-[#5B2A86]">Official Registration ID</p>' +
-                '<p data-registration-code="true" class="mt-1 font-mono text-2xl font-bold tracking-wider text-[#202D59]">' + escHtml(regCode) + '</p>' +
-                '<p class="mt-2 text-xs text-[#334068]">Category: <strong>' + escHtml(catDisplay) + '</strong> &middot; Status: <strong>' + escHtml(status) + '</strong></p>' +
-                (daysList ? '<p class="mt-1 text-xs text-[#334068]">Attending Days: <strong>' + escHtml(daysList) + '</strong></p>' : '') +
-              '</div>'
+            '<p class="text-xs font-bold uppercase tracking-wide text-[#5B2A86]">Official Registration ID</p>' +
+            '<p data-registration-code="true" class="mt-1 font-mono text-2xl font-bold tracking-wider text-[#202D59]">' + escHtml(regCode) + '</p>' +
+            '<p class="mt-2 text-xs text-[#334068]">Category: <strong>' + escHtml(catDisplay) + '</strong> &middot; Status: <strong>' + escHtml(status) + '</strong></p>' +
+            (daysList ? '<p class="mt-1 text-xs text-[#334068]">Attending Days: <strong>' + escHtml(daysList) + '</strong></p>' : '') +
+            '</div>'
             : '') +
           receiptHtml +
           qrHtml +
           '<div class="mt-4 rounded-xl border border-[#DCE5F7] bg-[#FAF9FF] p-4 text-sm text-[#202D59]">' +
-            '<p class="font-semibold">Email Communication</p>' +
-            '<p class="mt-1 text-xs leading-relaxed text-[#334068]">' + escHtml(emailNotice) + '</p>' +
+          '<p class="font-semibold">Email Communication</p>' +
+          '<p class="mt-1 text-xs leading-relaxed text-[#334068]">' + escHtml(emailNotice) + '</p>' +
           '</div>' +
           '<div class="mt-4 rounded-xl border border-[#DCE5F7] bg-white p-4 text-xs leading-relaxed text-[#334068]">' +
-            '<p class="font-bold text-[#202D59]">Festival Secretariat Contact</p>' +
-            '<p class="mt-1">Need assistance? Email <a href="mailto:purplefestivalgujarat@gmail.com" class="font-semibold text-[#5B2A86] underline">purplefestivalgujarat@gmail.com</a> (quote your Registration ID) or call Radha Tandon (+91 99743 83920) / Satish Kapoor (+91 92117 60202).</p>' +
+          '<p class="font-bold text-[#202D59]">Festival Secretariat Contact</p>' +
+          '<p class="mt-1">Need assistance? Email <a href="mailto:purplefestivalgujarat@gmail.com" class="font-semibold text-[#5B2A86] underline">purplefestivalgujarat@gmail.com</a> (quote your Registration ID) or call Radha Tandon (+91 99743 83920) / Satish Kapoor (+91 92117 60202).</p>' +
           '</div>' +
           '<div class="mt-6 flex flex-wrap gap-3">' +
-            '<a href="/" class="touch-target inline-flex items-center justify-center rounded-lg bg-[#202D59] px-6 py-3 text-sm font-bold text-white hover:bg-[#5B2A86]">Return to Homepage</a>' +
-            '<a href="/apply" class="touch-target inline-flex items-center justify-center rounded-lg border-2 border-[#202D59] bg-white px-5 py-3 text-sm font-bold text-[#202D59] hover:bg-[#DDDDF9]">Register Another Person or Stall</a>' +
+          '<a href="/" class="touch-target inline-flex items-center justify-center rounded-lg bg-[#202D59] px-6 py-3 text-sm font-bold text-white hover:bg-[#5B2A86]">Return to Homepage</a>' +
+          '<a href="/apply" class="touch-target inline-flex items-center justify-center rounded-lg border-2 border-[#202D59] bg-white px-5 py-3 text-sm font-bold text-[#202D59] hover:bg-[#DDDDF9]">Register Another Person or Stall</a>' +
           '</div>';
 
         if (qrToken && window.PFGQrCode && typeof window.PFGQrCode.renderToElement === 'function') {

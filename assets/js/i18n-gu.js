@@ -1304,6 +1304,7 @@
       "Contact Festival Secretariat": "ફેસ્ટિવલ સચિવાલયનો સંપર્ક કરો",
       "Contact Secretariat": "સચિવાલયનો સંપર્ક કરો",
       "All 21 Specified Disabilities": "તમામ 21 નિર્દિષ્ટ દિવ્યાંગતાઓ",
+      "Explore all 21 disabilities": "તમામ 21 દિવ્યાંગતાઓ જુઓ",
       "Explore the 21 specified disability categories recognised under the RPwD Act, 2016.": "RPwD અધિનિયમ, 2016 હેઠળ માન્યતા પ્રાપ્ત 21 નિર્દિષ્ટ દિવ્યાંગતા શ્રેણીઓ વિશે જાણો.",
       "Explore the 21 specified disabilities recognised under India's Rights of Persons with Disabilities (RPwD) Act, 2016.": "ભારતના દિવ્યાંગજન અધિકાર (RPwD) અધિનિયમ, 2016 હેઠળ માન્યતા પ્રાપ્ત 21 નિર્દિષ્ટ દિવ્યાંગતાઓ વિશે જાણો.",
       "Questions for the Festival Secretariat?": "ફેસ્ટિવલ સચિવાલય માટે કોઈ પ્રશ્નો છે?",

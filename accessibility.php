@@ -235,13 +235,14 @@ $officialEmail = defined('OFFICIAL_FESTIVAL_EMAIL') && is_string(OFFICIAL_FESTIV
 
 $extraHeadHtml = (isset($extraHeadHtml) ? $extraHeadHtml . "\n" : '')
     . '  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..800;1,8..60,400..700&display=swap" />' . "\n"
-    . '  <link rel="stylesheet" href="/assets/css/accessibility-page.css?v=3" />';
+    . '  <link rel="stylesheet" href="/assets/css/accessibility-page.css?v=5" />';
 
 require_once __DIR__ . '/includes/header.php';
 ?>
 
 <main id="main-content" tabindex="-1" class="pfg-a11y-main min-h-screen focus:outline-none">
-  <!-- 1. DEEP PLUM EDITORIAL HERO -->
+  <!-- 1 & 2. FULL-SCREEN FIRST FOLD: DEEP PLUM EDITORIAL HERO + ON THIS PAGE BAR -->
+  <div class="pfg-a11y-fold">
   <section
     aria-labelledby="accessibility-page-title"
     class="pfg-a11y-hero"
@@ -296,24 +297,34 @@ require_once __DIR__ . '/includes/header.php';
     </div>
   </section>
 
-  <!-- 2. ON THIS PAGE JUMP BAR -->
+  <!-- 2. ON THIS PAGE JUMP BAR (pinned at base of first full screen) -->
   <div class="pfg-a11y-toc">
     <div class="pfg-a11y-container">
       <nav aria-label="On this page" class="pfg-a11y-toc__nav">
-        <span class="pfg-a11y-toc__label">On this page:</span>
-        <ul class="pfg-a11y-toc__list">
-          <li>
-            <a href="#rpwd-disabilities" class="pfg-a11y-toc__link">21 RPwD disabilities</a>
-          </li>
-          <li>
-            <a href="#accessibility-help" class="pfg-a11y-toc__link">Contact Secretariat</a>
-          </li>
-        </ul>
+        <div class="pfg-a11y-toc__group">
+          <span class="pfg-a11y-toc__label">On this page:</span>
+          <ul class="pfg-a11y-toc__list">
+            <li>
+              <a href="#rpwd-disabilities" class="pfg-a11y-toc__link">21 RPwD disabilities</a>
+            </li>
+            <li>
+              <a href="#accessibility-help" class="pfg-a11y-toc__link">Contact Secretariat</a>
+            </li>
+          </ul>
+        </div>
+        <a href="#rpwd-disabilities" class="pfg-a11y-toc__scroll-cue">
+          <span>Explore all 21 disabilities</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14" />
+            <path d="m19 12-7 7-7-7" />
+          </svg>
+        </a>
       </nav>
     </div>
   </div>
+  </div><!-- /.pfg-a11y-fold -->
 
-  <!-- 3. ALL 21 SPECIFIED DISABILITIES (RPwD ACT, 2016) -->
+  <!-- 3. ALL 21 SPECIFIED DISABILITIES (LEFT-ALIGNED) + RUNNING INCLUSIVE FIGURINE CHAIN (RIGHT) -->
   <section
     id="rpwd-disabilities"
     aria-labelledby="rpwd-heading"
@@ -321,6 +332,8 @@ require_once __DIR__ . '/includes/header.php';
     data-disabilities-explorer="true"
   >
     <div class="pfg-a11y-container">
+      <div class="pfg-a11y-directory__split">
+        <div class="pfg-a11y-directory__main">
       <h2 id="rpwd-heading" class="pfg-a11y-section-title">
         All 21 Specified Disabilities
       </h2>
@@ -469,6 +482,55 @@ require_once __DIR__ . '/includes/header.php';
           </article>
         <?php endforeach; ?>
       </div>
+        </div><!-- /.pfg-a11y-directory__main -->
+
+        <!-- Decorative Running Chain of Inclusive Figurines (not 1-to-1 mapped to disabilities) -->
+        <aside
+          id="pfg-a11y-figurine-rail"
+          class="pfg-a11y-figurines"
+          aria-hidden="true"
+          data-visible-panels="3"
+        >
+          <div class="pfg-a11y-figurines__track">
+            <picture class="pfg-a11y-figurines__segment" data-chain-segment="1">
+              <source srcset="/assets/editorial/disabilities-chain-01.webp?v=1" type="image/webp" />
+              <img
+                src="/assets/editorial/disabilities-chain-01.png?v=1"
+                alt=""
+                width="756"
+                height="1249"
+                loading="lazy"
+                decoding="async"
+                class="pfg-a11y-figurines__img"
+              />
+            </picture>
+            <picture class="pfg-a11y-figurines__segment" data-chain-segment="2">
+              <source srcset="/assets/editorial/disabilities-chain-02.webp?v=1" type="image/webp" />
+              <img
+                src="/assets/editorial/disabilities-chain-02.png?v=1"
+                alt=""
+                width="756"
+                height="1242"
+                loading="lazy"
+                decoding="async"
+                class="pfg-a11y-figurines__img"
+              />
+            </picture>
+            <picture class="pfg-a11y-figurines__segment" data-chain-segment="3">
+              <source srcset="/assets/editorial/disabilities-chain-03.webp?v=1" type="image/webp" />
+              <img
+                src="/assets/editorial/disabilities-chain-03.png?v=1"
+                alt=""
+                width="756"
+                height="1229"
+                loading="lazy"
+                decoding="async"
+                class="pfg-a11y-figurines__img"
+              />
+            </picture>
+          </div>
+        </aside>
+      </div><!-- /.pfg-a11y-directory__split -->
     </div>
   </section>
 
@@ -548,6 +610,12 @@ require_once __DIR__ . '/includes/header.php';
     }
     if (emptyState) {
       emptyState.hidden = visibleCount > 0;
+    }
+
+    var figurineRail = document.getElementById('pfg-a11y-figurine-rail');
+    if (figurineRail) {
+      var panelsToShow = visibleCount >= 14 ? '3' : (visibleCount >= 7 ? '2' : '1');
+      figurineRail.setAttribute('data-visible-panels', panelsToShow);
     }
   }
 
