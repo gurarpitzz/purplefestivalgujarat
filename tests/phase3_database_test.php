@@ -625,13 +625,13 @@ pfgTest('T3-10', 'Manual attendance_records decoupled from QR, enforces per-day 
 
     // Verify zero qr_credentials required
     $attId1 = uuid4();
-    $pdo->prepare("INSERT INTO attendance_records (id, edition_id, registration_id, attendance_date_ist, attendance_scope, status, marked_by_user_id, marked_at, venue_label, created_at, updated_at) VALUES (:id, :eid, :rid, '2027-01-21', 'FESTIVAL_DAY', 'PRESENT', :op, :n, 'Sama Indoor Stadium Desk A', :n, :n)")
+    $pdo->prepare("INSERT INTO attendance_records (id, edition_id, registration_id, attendance_date_ist, attendance_scope, status, marked_by_user_id, marked_at, venue_label, created_at, updated_at) VALUES (:id, :eid, :rid, '2027-01-21', 'FESTIVAL_DAY', 'PRESENT', :op, :n, 'MSU Baroda Desk A', :n, :n)")
         ->execute([':id' => $attId1, ':eid' => $edId, ':rid' => $regId, ':op' => $opId, ':n' => $now]);
 
     // Duplicate same-day same-scope must be rejected by UNIQUE key
     $dupBlocked = false;
     try {
-        $pdo->prepare("INSERT INTO attendance_records (id, edition_id, registration_id, attendance_date_ist, attendance_scope, status, marked_by_user_id, marked_at, venue_label, created_at, updated_at) VALUES (:id, :eid, :rid, '2027-01-21', 'FESTIVAL_DAY', 'PRESENT', :op, :n, 'Sama Indoor Stadium Desk A', :n, :n)")
+        $pdo->prepare("INSERT INTO attendance_records (id, edition_id, registration_id, attendance_date_ist, attendance_scope, status, marked_by_user_id, marked_at, venue_label, created_at, updated_at) VALUES (:id, :eid, :rid, '2027-01-21', 'FESTIVAL_DAY', 'PRESENT', :op, :n, 'MSU Baroda Desk A', :n, :n)")
             ->execute([':id' => uuid4(), ':eid' => $edId, ':rid' => $regId, ':op' => $opId, ':n' => $now]);
     } catch (PDOException $e) {
         $dupBlocked = ($e->getCode() === '23000');

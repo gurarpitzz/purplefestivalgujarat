@@ -107,9 +107,9 @@ pfgTest('T4-02', 'All 29 email templates render WCAG HTML + plain text, escape X
         'securityEventSummary'      => 'New staff sign-in detected from Vadodara',
         'arrangementStatus'         => 'ARRANGED',
         'announcementTitle'         => 'Inaugural Gate Timings Updated',
-        'announcementBody'          => 'Gates open at 08:30 IST at Sama Indoor Stadium.',
+        'announcementBody'          => 'Gates open at 08:30 IST at MSU Baroda.',
         'changeSummary'             => 'Plenary 2 moved to MSU Baroda Auditorium.',
-        'dutyDetails'               => ['Venue' => 'Sama Indoor Stadium', 'Shift' => '09:00–13:00 IST'],
+        'dutyDetails'               => ['Venue' => 'MSU Baroda', 'Shift' => '09:00–13:00 IST'],
         // Prohibited sensitive fields that MUST be stripped and NEVER appear in HTML or plain text
         'password'                  => 'NEVER_SHOW_THIS_PASSWORD',
         'mfaSecret'                 => 'JBSWY3DPEHPK3PXP_SECRET',

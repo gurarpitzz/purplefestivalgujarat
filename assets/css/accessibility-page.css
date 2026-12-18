@@ -172,7 +172,7 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
 
 .pfg-a11y-hero__container {
   position: relative;
-  z-index: 2;
+  z-index: 3;
 }
 
 .pfg-a11y-hero__content {
@@ -680,6 +680,11 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
   display: none;
 }
 
+/* Mobile-only inline figurine interludes woven between disabilities (< 768px) */
+.pfg-a11y-inline-figurine {
+  display: none;
+}
+
 .pfg-a11y-directory__act {
   margin: 0.35rem 0 0;
   font-family: var(--pfg-a11y-serif);
@@ -994,40 +999,25 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
 }
 
 /* ==========================================================================
-   10. RESPONSIVE & 400% ZOOM REFLOW (<= 780px, 390px, 320px)
+   10. RESPONSIVE & 400% ZOOM REFLOW (1024px, 860px, 768px, 540px, 390px, 320px)
    ========================================================================== */
-@media (max-width: 980px) {
+/* Medium / Tablet side-by-side split: keep disabilities left + figurine chain right */
+@media (max-width: 1024px) and (min-width: 768px) {
   .pfg-a11y-directory__split {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2.25rem;
-  }
-
-  .pfg-a11y-figurines {
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--pfg-a11y-rule);
+    grid-template-columns: minmax(0, 1.45fr) minmax(210px, 270px);
+    gap: 1.75rem;
   }
 
   .pfg-a11y-figurines__track {
-    max-width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-    align-items: start;
-  }
-
-  .pfg-a11y-figurines__track::before {
-    display: none;
+    max-width: 260px;
   }
 
   .pfg-a11y-figurines__segment + .pfg-a11y-figurines__segment {
-    margin-top: 0;
+    margin-top: -1.35rem;
   }
 
-  /* On mobile/tablet, show compact trio side-by-side cleanly */
-  .pfg-a11y-figurines[data-visible-panels="2"] [data-chain-segment="3"],
-  .pfg-a11y-figurines[data-visible-panels="1"] [data-chain-segment="2"],
-  .pfg-a11y-figurines[data-visible-panels="1"] [data-chain-segment="3"] {
-    display: block;
+  .pfg-a11y-directory__bar {
+    grid-template-columns: minmax(0, 1fr) minmax(175px, 220px);
   }
 }
 
@@ -1042,26 +1032,123 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
   .pfg-a11y-fold {
     min-height: calc(100svh - 68px);
   }
+}
+
+/* Tablets & Phablets (541px–860px): keep Gujarati lotus-diamond mural visible on right edge with protective plum scrim */
+@media (max-width: 860px) and (min-width: 541px) {
+  .pfg-a11y-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      #330c47 0%,
+      rgba(51, 12, 71, 0.96) 56%,
+      rgba(51, 12, 71, 0.72) 66%,
+      rgba(51, 12, 71, 0.14) 76%,
+      rgba(51, 12, 71, 0) 86%
+    );
+  }
 
   .pfg-a11y-hero__ornament-band {
-    display: none;
+    display: flex;
+    opacity: 0.96;
+  }
+
+  .pfg-a11y-hero__motif {
+    max-width: 40vw;
+  }
+
+  .pfg-a11y-hero__content {
+    max-width: calc(100% - 12rem);
   }
 }
 
-@media (max-width: 600px) {
-  .pfg-a11y-figurines__track {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 340px;
-    margin: 0 auto;
+@media (max-width: 640px) and (min-width: 541px) {
+  .pfg-a11y-hero__motif {
+    max-width: 42vw;
   }
 
-  .pfg-a11y-figurines [data-chain-segment="2"],
-  .pfg-a11y-figurines [data-chain-segment="3"] {
-    display: none !important;
+  .pfg-a11y-hero__content {
+    max-width: calc(100% - 11.5rem);
+  }
+}
+
+/* Narrow Phones (<= 540px, incl. 390x844, 360x800, 320px 400% zoom):
+   Display full uncropped Gujarati lotus-diamond & scalloped toran mural flush along bottom of plum hero
+   while keeping 100% of hero typography on solid deep royal plum (14.5:1 contrast). */
+@media (max-width: 540px) {
+  .pfg-a11y-hero {
+    min-height: calc(100vh - 68px);
+    min-height: calc(100svh - 68px);
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    padding: 1.65rem 0 0;
   }
 
-  .pfg-a11y-toc__scroll-cue {
+  .pfg-a11y-hero__container {
+    order: 1;
+  }
+
+  .pfg-a11y-hero__content {
+    max-width: 100%;
+  }
+
+  .pfg-a11y-hero__eyebrow {
+    margin-bottom: 0.55rem;
+    font-size: 0.76rem;
+    letter-spacing: 0.14em;
+  }
+
+  .pfg-a11y-hero__title {
+    font-size: clamp(2rem, 8.2vw, 2.55rem);
+    line-height: 1.08;
+  }
+
+  .pfg-a11y-hero__lead {
+    margin-top: 0.9rem;
+    font-size: 0.98rem;
+    line-height: 1.54;
+  }
+
+  .pfg-a11y-hero__actions {
+    margin-top: 1.35rem;
+    gap: 0.75rem;
+  }
+
+  .pfg-a11y-hero__ornament-band {
+    order: 2;
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    display: block;
     width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    container-type: inline-size;
+    margin-top: 0.6rem;
+    overflow: hidden;
+    opacity: 1;
+  }
+
+  .pfg-a11y-hero__motif {
+    position: absolute;
+    left: 50%;
+    width: calc(100vw * 320 / 380);
+    width: calc(100cqw * 320 / 380);
+    height: 100vw;
+    height: 100cqw;
+    max-width: none;
+    max-height: none;
+    bottom: calc(100vw * 160 / 380 - 4px);
+    bottom: calc(100cqw * 160 / 380 - 4px);
+    transform: translate(-50%, 50%) rotate(90deg);
+    transform-origin: center center;
+    object-fit: contain;
   }
 }
 
@@ -1083,12 +1170,72 @@ body > header a[href="/apply"].btn-primary-pfg:hover {
     gap: 0.35rem;
   }
 
+  .pfg-a11y-dis-panel {
+    padding: 0 0.25rem 1.15rem 0.25rem;
+  }
+}
+
+/* Phone Screens (< 768px): hide bottom figurine rail and reveal inline figurine interludes between disabilities */
+@media (max-width: 767px) {
+  .pfg-a11y-directory__split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
   .pfg-a11y-directory__bar {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .pfg-a11y-dis-panel {
-    padding: 0 0.25rem 1.15rem 0.25rem;
+  .pfg-a11y-figurines {
+    display: none !important;
+  }
+
+  .pfg-a11y-inline-figurine {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 1.35rem 0.5rem;
+    border-bottom: 1px solid var(--pfg-a11y-rule);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .pfg-a11y-inline-figurine[hidden] {
+    display: none !important;
+  }
+
+  .pfg-a11y-inline-figurine::before {
+    content: "";
+    position: absolute;
+    top: 0.9rem;
+    bottom: 0.9rem;
+    left: 50%;
+    width: 2px;
+    transform: translateX(-50%);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(93, 33, 134, 0.2) 0,
+      rgba(93, 33, 134, 0.2) 6px,
+      transparent 6px,
+      transparent 15px
+    );
+    z-index: 0;
+  }
+
+  .pfg-a11y-inline-figurine__picture {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .pfg-a11y-inline-figurine__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 6px 14px rgba(43, 10, 61, 0.05));
   }
 }
 
@@ -1175,10 +1322,19 @@ html[data-contrast="high"] .pfg-a11y-directory__reset {
   border: 2px solid #ffffff !important;
 }
 
+html[data-contrast="high"] .pfg-a11y-hero::before,
 html[data-contrast="high"] .pfg-a11y-hero__ornament-band,
 html[data-contrast="high"] .pfg-a11y-hero__motif,
-html[data-contrast="high"] .pfg-a11y-figurines {
+html[data-contrast="high"] .pfg-a11y-figurines,
+html[data-contrast="high"] .pfg-a11y-inline-figurine {
   display: none !important;
+}
+
+@media (max-width: 540px) {
+  html[data-contrast="high"] .pfg-a11y-hero,
+  html[data-contrast="yellow-black"] .pfg-a11y-hero {
+    padding-bottom: 2.25rem !important;
+  }
 }
 
 html[data-contrast="high"] .pfg-a11y-directory__split {
@@ -1227,9 +1383,11 @@ html[data-contrast="yellow-black"] .pfg-a11y-directory__reset {
   border: 2px solid #ffea00 !important;
 }
 
+html[data-contrast="yellow-black"] .pfg-a11y-hero::before,
 html[data-contrast="yellow-black"] .pfg-a11y-hero__ornament-band,
 html[data-contrast="yellow-black"] .pfg-a11y-hero__motif,
-html[data-contrast="yellow-black"] .pfg-a11y-figurines {
+html[data-contrast="yellow-black"] .pfg-a11y-figurines,
+html[data-contrast="yellow-black"] .pfg-a11y-inline-figurine {
   display: none !important;
 }
 

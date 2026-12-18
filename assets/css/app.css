@@ -925,6 +925,295 @@ html.dyslexia-font textarea {
   max-width: 100%;
 }
 
+/* Homepage Hero Sketched Gujarat Monuments & Backdrop Layers (All 4 Monuments on Mobile + Desktop) */
+.pfg-hero-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pfg-hero-wash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 76% 48% at 50% 45%,
+    rgba(248, 243, 255, 0.92) 0%,
+    rgba(242, 233, 254, 0.52) 60%,
+    rgba(235, 224, 252, 0.58) 100%
+  );
+}
+
+.pfg-hero-center-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 70% 34% at 50% 46%,
+    rgba(246, 240, 255, 0.68) 0%,
+    rgba(242, 233, 254, 0.36) 58%,
+    rgba(242, 233, 254, 0) 100%
+  );
+}
+
+.pfg-hero-waves {
+  position: absolute;
+  left: 0;
+  bottom: 44px;
+  width: 100%;
+  height: auto;
+  opacity: 0.8;
+}
+
+.pfg-hero-monument {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+}
+
+.pfg-hero-monument > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pfg-hero-monument--unity {
+  left: 0;
+  top: 1%;
+  width: clamp(168px, 46vw, 235px);
+  opacity: 0.9;
+}
+
+.pfg-hero-monument--somnath {
+  right: 0;
+  top: 1.5%;
+  width: clamp(172px, 48vw, 245px);
+  opacity: 0.9;
+}
+
+.pfg-hero-monument--adalaj {
+  left: 0;
+  bottom: 52px;
+  width: clamp(170px, 47vw, 240px);
+  opacity: 0.85;
+}
+
+.pfg-hero-monument--pavilion {
+  right: 0;
+  bottom: 54px;
+  width: clamp(170px, 47vw, 240px);
+  opacity: 0.85;
+}
+
+@media (min-width: 640px) {
+  .pfg-hero-waves {
+    left: 6%;
+    bottom: 26px;
+    width: 88%;
+    opacity: 0.85;
+  }
+
+  .pfg-hero-monument--unity {
+    top: 2%;
+    width: clamp(235px, 37vw, 280px);
+    opacity: 0.92;
+  }
+
+  .pfg-hero-monument--somnath {
+    top: 3.5%;
+    width: clamp(245px, 38.5vw, 288px);
+    opacity: 0.92;
+  }
+
+  .pfg-hero-monument--adalaj {
+    bottom: 34px;
+    width: clamp(240px, 39vw, 290px);
+    opacity: 0.9;
+  }
+
+  .pfg-hero-monument--pavilion {
+    bottom: 36px;
+    width: clamp(240px, 39vw, 290px);
+    opacity: 0.9;
+  }
+}
+
+@media (min-width: 768px) {
+  .pfg-hero-wash {
+    background: radial-gradient(
+      ellipse 56% 52% at 50% 42%,
+      rgba(246, 239, 255, 0.78) 0%,
+      rgba(242, 233, 254, 0.35) 64%,
+      rgba(235, 224, 252, 0.55) 100%
+    );
+  }
+
+  .pfg-hero-center-veil {
+    display: none;
+  }
+
+  .pfg-hero-waves {
+    left: 14%;
+    bottom: 0;
+    width: 72%;
+    opacity: 0.95;
+  }
+
+  .pfg-hero-monument--unity {
+    top: 4%;
+    width: 295px;
+    opacity: 0.95;
+  }
+
+  .pfg-hero-monument--somnath {
+    top: 7%;
+    width: 300px;
+    opacity: 0.95;
+  }
+
+  .pfg-hero-monument--adalaj {
+    bottom: 0;
+    width: 310px;
+    opacity: 0.95;
+  }
+
+  .pfg-hero-monument--pavilion {
+    bottom: 0;
+    width: 310px;
+    opacity: 0.95;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pfg-hero-monument--unity {
+    width: 375px;
+    opacity: 1;
+  }
+
+  .pfg-hero-monument--somnath {
+    width: 385px;
+    opacity: 1;
+  }
+
+  .pfg-hero-monument--adalaj {
+    width: 400px;
+    opacity: 1;
+  }
+
+  .pfg-hero-monument--pavilion {
+    width: 400px;
+    opacity: 1;
+  }
+}
+
+@media (min-width: 1280px) {
+  .pfg-hero-monument--unity {
+    top: 5%;
+    width: 445px;
+  }
+
+  .pfg-hero-monument--somnath {
+    top: 9%;
+    width: 455px;
+  }
+
+  .pfg-hero-monument--adalaj {
+    width: 475px;
+  }
+
+  .pfg-hero-monument--pavilion {
+    width: 480px;
+  }
+}
+
+/* Mobile Hero Framing & Safe Clearance Above Fixed Language Switcher Pill (< 768px) */
+@media (max-width: 767.98px) {
+  .pfg-hero-section {
+    min-height: calc(100vh - 68px);
+    min-height: calc(100svh - 68px);
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .pfg-hero-inner {
+    padding-top: clamp(5.75rem, 13vh, 7.5rem);
+    padding-bottom: clamp(6rem, 13.5vh, 8.25rem);
+  }
+
+  .pfg-hero-emblem-svg {
+    height: clamp(4.25rem, 11vh, 5.5rem);
+  }
+
+  .pfg-hero-badge-wrap {
+    justify-content: center;
+    margin-top: 0.25rem;
+    padding-bottom: calc(4.1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pfg-hero-badge {
+    justify-content: center;
+    text-align: center;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.82rem;
+    gap: 0.45rem;
+    border-radius: 6px;
+    border: 1px solid rgba(32, 45, 89, 0.12);
+    box-shadow: 0 4px 16px rgba(32, 45, 89, 0.08);
+  }
+}
+
+@media (max-width: 639.98px) {
+  .pfg-hero-section {
+    padding-inline: 1rem;
+  }
+
+  .pfg-hero-inner {
+    padding-top: clamp(5.5rem, 12.5vh, 7rem);
+    padding-bottom: clamp(6.25rem, 13.5vh, 8rem);
+  }
+
+  .pfg-hero-title {
+    font-size: clamp(2.05rem, 8.4vw, 2.75rem);
+  }
+
+  .pfg-hero-emblem-svg {
+    height: clamp(4rem, 10.5vh, 5rem);
+  }
+
+  .pfg-hero-badge-wrap {
+    padding-bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pfg-hero-badge {
+    padding: 0.42rem 0.78rem;
+    font-size: 0.77rem;
+    gap: 0.38rem;
+  }
+}
+
+/* Preserve High Contrast & Yellow-on-Black Integrity for Hero Wash, Veil & Date Pill */
+:is(html[data-contrast="high"], html.high-contrast, html[data-contrast="yellow-black"], html.yellow-black) .pfg-hero-wash,
+:is(html[data-contrast="high"], html.high-contrast, html[data-contrast="yellow-black"], html.yellow-black) .pfg-hero-center-veil {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+:is(html[data-contrast="high"], html.high-contrast) .pfg-hero-badge {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 1.5px solid #ffffff !important;
+  box-shadow: none !important;
+}
+
+:is(html[data-contrast="yellow-black"], html.yellow-black) .pfg-hero-badge {
+  background-color: #111111 !important;
+  color: #ffea00 !important;
+  border: 1.5px solid #ffea00 !important;
+  box-shadow: none !important;
+}
+
 /* WCAG 2.2 AA 400% zoom (320px) reflow: prevent <fieldset> min-inline-size:min-content overflow */
 fieldset {
   min-width: 0;

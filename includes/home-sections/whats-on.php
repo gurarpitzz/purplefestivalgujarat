@@ -42,7 +42,7 @@ $whatsonFallback = [
     [
         'title' => 'Sports Championships',
         'category' => '25 Adaptive Disciplines',
-        'description' => 'Unified athletic events, wheelchair basketball, boccia, blind cricket, and inclusive youth sports hosted at Sama Indoor Stadium and university grounds.',
+        'description' => 'Unified athletic events, wheelchair basketball, boccia, blind cricket, and inclusive youth sports hosted across participating Vadodara venues and university grounds.',
     ],
     [
         'title' => 'Workshops & Policy Panels',

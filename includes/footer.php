@@ -693,7 +693,7 @@ if ($footerNavState === 'ADMIN') {
   <script src="/assets/js/gsap.min.js"></script>
   <script src="/assets/js/accessibility.js?v=2"></script>
   <script src="/assets/js/screen-reader.js?v=1"></script>
-  <script src="/assets/js/i18n.js?v=1"></script>
+  <script src="/assets/js/i18n.js?v=3"></script>
   <script src="/assets/js/preloader.js"></script>
   <script src="/assets/js/crowd-footer.js"></script>
   <script>

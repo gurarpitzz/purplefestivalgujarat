@@ -764,7 +764,7 @@ vTest('T08', 'Email templates render 28–30 Jan 2027, inline QR SVG & block sen
         'fullName'         => 'Meera Desai',
         'registrationCode' => 'PFG-2027-000001',
         'qrToken'          => $qrTokenForDecodeTest,
-        'agendaSummary'    => "Day 1 (Thu, 28 Jan 2027): Opening Ceremony — MSU Baroda (TBC)\nDay 2 (Fri, 29 Jan 2027): Sports Championships — Sama Indoor Stadium (TBC)\nDay 3 (Sat, 30 Jan 2027): Valedictory Ceremony (TBC)",
+        'agendaSummary'    => "Day 1 (Thu, 28 Jan 2027): Opening Ceremony — MSU Baroda (TBC)\nDay 2 (Fri, 29 Jan 2027): Sports Championships — Participating Vadodara Venues (TBC)\nDay 3 (Sat, 30 Jan 2027): Valedictory Ceremony (TBC)",
     ]);
     vAssert(str_contains($agendaQr['html'], '<svg ') && str_contains($agendaQr['html'], '28 Jan 2027'), 'Agenda+QR template missing inline QR SVG or Day 1 date');
 

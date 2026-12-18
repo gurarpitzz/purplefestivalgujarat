@@ -178,7 +178,7 @@ Registration categories are stored in `registration_categories` and managed via 
 ## 11. QR Scanning & RGST Operations
 
 1. Reception staff log in at `/login` and are routed to `/rgst`.
-2. Select the active **Check-in Station / Gate** (e.g., *Sama Indoor Stadium — Main Gate A*).
+2. Select the active **Check-in Station / Gate** (e.g., *MSU Baroda — Main Registration Desk A*).
 3. Scan the participant's digital or printed PDF pass using:
    - **Device Camera** (`html5-qrcode`),
    - **USB/Bluetooth Barcode Scanner** (keyboard wedge input), or

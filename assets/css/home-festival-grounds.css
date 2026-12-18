@@ -105,6 +105,33 @@
   gap: clamp(1rem, 2vw, 1.5rem);
 }
 
+.pfg-ed-grounds__venue-cards--single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 820px;
+}
+
+@media (min-width: 700px) {
+  .pfg-ed-grounds__venue-cards--pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pfg-ed-grounds__venue-cards--single .pfg-ed-grounds__venue-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(1.25rem, 2.5vw, 2rem);
+  }
+
+  .pfg-ed-grounds__venue-cards--single .pfg-ed-grounds__venue-addr {
+    max-width: 52ch;
+  }
+
+  .pfg-ed-grounds__venue-cards--single .pfg-ed-grounds__map-link {
+    align-self: center;
+    flex-shrink: 0;
+  }
+}
+
 .pfg-ed-grounds__venue-card {
   display: flex;
   flex-direction: column;

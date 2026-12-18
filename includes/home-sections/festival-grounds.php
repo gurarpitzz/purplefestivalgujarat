@@ -22,11 +22,34 @@ $pfgApprovedVenues = [
         'mapUrl'  => 'https://www.google.com/maps/search/?api=1&query=The+Maharaja+Sayajirao+University+of+Baroda+Vadodara+Gujarat',
     ],
     [
-        'name'    => 'Sama Indoor Stadium',
-        'address' => 'Sama, Vadodara, Gujarat',
-        'mapUrl'  => 'https://www.google.com/maps/search/?api=1&query=Sama+Indoor+Stadium+Vadodara+Gujarat',
+        'name'    => 'GSFC University',
+        'address' => 'Vigyan Bhavan, P. O. Fertilizernagar, Vadodara - 391750, Gujarat',
+        'mapUrl'  => 'https://www.google.com/maps/search/?api=1&query=GSFC+University+Vigyan+Bhavan+Fertilizernagar+Vadodara+Gujarat',
     ],
 ];
+
+// Defensive runtime guard: exclude retired venues matching /sama\s+indoor/i
+// even if venue arrays are injected or hydrated from an unmigrated database.
+$pfgApprovedVenues = array_values(array_filter(
+    $pfgApprovedVenues,
+    static function ($venue): bool {
+        if (!is_array($venue)) {
+            return false;
+        }
+        $haystack = trim((string)($venue['name'] ?? '')) . ' '
+            . trim((string)($venue['address'] ?? '')) . ' '
+            . trim((string)($venue['mapUrl'] ?? ''));
+        return preg_match('/sama\s+indoor|sama,\s*vadodara|sama\+indoor/i', $haystack) !== 1;
+    }
+));
+
+$pfgVenueCount = count($pfgApprovedVenues);
+$pfgVenueGridClass = 'pfg-ed-grounds__venue-cards';
+if ($pfgVenueCount === 1) {
+    $pfgVenueGridClass .= ' pfg-ed-grounds__venue-cards--single';
+} elseif ($pfgVenueCount === 2) {
+    $pfgVenueGridClass .= ' pfg-ed-grounds__venue-cards--pair';
+}
 ?>
 <section id="gallery" aria-labelledby="gallery-heading" class="pfg-ed-grounds">
   <div class="pfg-ed-grounds__ornament pfg-ed-grounds__ornament--left" aria-hidden="true"></div>
@@ -38,7 +61,7 @@ $pfgApprovedVenues = [
       Vadodara, Gujarat &middot; 28–30 January 2027. Additional venue assignments will be updated once finalised.
     </p>
 
-    <div class="pfg-ed-grounds__venue-cards">
+    <div class="<?= $pfgGroundsEscape($pfgVenueGridClass) ?>">
       <?php foreach ($pfgApprovedVenues as $venue): ?>
         <article class="pfg-ed-grounds__venue-card">
           <div class="pfg-ed-grounds__venue-meta">

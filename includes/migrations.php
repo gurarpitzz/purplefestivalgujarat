@@ -19,7 +19,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 
 if (!defined('PFG_REQUIRED_SCHEMA_VERSION')) {
-    define('PFG_REQUIRED_SCHEMA_VERSION', '014_exhibitor_qr_dates_28_30_jan');
+    define('PFG_REQUIRED_SCHEMA_VERSION', '016_add_gsfc_venue_partner');
 }
 
 if (!function_exists('pfgCreateDirectPdo')) {
@@ -541,6 +541,402 @@ if (!function_exists('pfgRunMigrations')) {
                 // ignore
             }
         }
+    }
+}
+
+if (!function_exists('pfgCleanupRemovedVenues')) {
+    /**
+     * Safe, idempotent data cleanup removing retired venue rows matching `/sama\s+indoor/i`
+     * from `venues`, safely detaching/re-linking dependent rows in `checkin_stations`,
+     * `festival_sessions`, and `duty_assignments`, and replacing retired venue text in
+     * `programme_items`, `festival_sessions`, `checkins`, `attendance_records`,
+     * `volunteer_applications`, `sli_applications`, `cms_sections`, `faq_items`,
+     * `announcements`, and optional `programme_sessions` / `event_passes` tables.
+     *
+     * Works portably on MySQL 8.0, MariaDB 10.4+, and SQLite test databases.
+     */
+    function pfgCleanupRemovedVenues(PDO $pdo): array
+    {
+        $isSqlite = strtolower((string)$pdo->getAttribute(PDO::ATTR_DRIVER_NAME)) === 'sqlite';
+
+        $tableExists = static function (string $table) use ($pdo, $isSqlite): bool {
+            if ($isSqlite) {
+                $st = $pdo->prepare("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = :tbl");
+                $st->execute([':tbl' => $table]);
+                return (int)$st->fetchColumn() > 0;
+            }
+            return pfgDbTableExists($pdo, $table);
+        };
+
+        $columnExists = static function (string $table, string $column) use ($pdo, $isSqlite, $tableExists): bool {
+            if (!$tableExists($table)) {
+                return false;
+            }
+            if ($isSqlite) {
+                $safeTable = str_replace('"', '""', $table);
+                $st = $pdo->query('PRAGMA table_info("' . $safeTable . '")');
+                if ($st) {
+                    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $colInfo) {
+                        if (strcasecmp((string)($colInfo['name'] ?? ''), $column) === 0) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            return pfgDbColumnExists($pdo, $table, $column);
+        };
+
+        $cleanText = static function (string $text, bool $isEventVenue = false): string {
+            $out = $text;
+            $out = preg_replace('/main\s+gate\s*[—–\-]\s*sama\s+(?:indoor\s+stadium|university)/iu', 'Main Registration Desk — Vadodara', $out) ?? $out;
+            $out = preg_replace(
+                '/sama\s+(?:indoor\s+stadium|university)\s*&\s*msu\s+baroda/iu',
+                $isEventVenue ? 'MSU Baroda & TBC (To Be Confirmed)' : 'MSU Baroda & Participating Vadodara Venues',
+                $out
+            ) ?? $out;
+            $out = preg_replace(
+                '/sama\s+(?:indoor\s+stadium|university)\s*&\s*participating\s+vadodara\s+venues/iu',
+                $isEventVenue ? 'TBC (To Be Confirmed)' : 'Participating Vadodara Venues',
+                $out
+            ) ?? $out;
+            $out = preg_replace('/\bhosted\s+at\s+sama\s+(?:indoor\s+stadium|university)\s+and\s+university\s+grounds\b/iu', 'hosted across participating Vadodara venues and university grounds', $out) ?? $out;
+            $out = preg_replace('/\bat\s+sama\s+(?:indoor\s+stadium|university)\b/iu', 'in Vadodara (venue TBC)', $out) ?? $out;
+            $out = preg_replace('/sama\s+(?:indoor\s+stadium|university)\s+vadodara\s*,\s*/iu', '', $out) ?? $out;
+            $out = preg_replace(
+                '/sama\s+(?:indoor\s+stadium|university)/iu',
+                $isEventVenue ? 'TBC (To Be Confirmed)' : 'Participating Vadodara Venues',
+                $out
+            ) ?? $out;
+            return $out;
+        };
+
+        $report = [
+            'venuesRemoved'        => 0,
+            'stationsUpdated'      => 0,
+            'referencesDetached'   => 0,
+            'textFieldsSanitized'  => [],
+        ];
+
+        $retiredVenueIds = [];
+        $msuVenueId = null;
+
+        if ($tableExists('venues')) {
+            $hasAddress = $columnExists('venues', 'address');
+            $vCols = $hasAddress ? 'id, name, address' : 'id, name';
+            $vRows = $pdo->query("SELECT {$vCols} FROM `venues`")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            foreach ($vRows as $vRow) {
+                $vid = (string)($vRow['id'] ?? '');
+                $vName = (string)($vRow['name'] ?? '');
+                $vAddr = (string)($vRow['address'] ?? '');
+                if ($vid === '') {
+                    continue;
+                }
+                if (
+                    preg_match('/sama\s+(?:indoor|university)/i', $vName) === 1
+                    || (preg_match('/\bsama\b/i', $vName) === 1 && preg_match('/sama,\s*vadodara/i', $vAddr) === 1)
+                ) {
+                    $retiredVenueIds[] = $vid;
+                } elseif (
+                    $msuVenueId === null
+                    && (stripos($vName, 'maharaja sayajirao') !== false || stripos($vName, 'msu baroda') !== false)
+                ) {
+                    $msuVenueId = $vid;
+                }
+            }
+        }
+
+        // 1. Safely detach FK references in festival_sessions and duty_assignments before deleting venues
+        if (!empty($retiredVenueIds)) {
+            $placeholders = implode(', ', array_fill(0, count($retiredVenueIds), '?'));
+            foreach (['festival_sessions', 'duty_assignments'] as $childTbl) {
+                if ($columnExists($childTbl, 'venue_id')) {
+                    $det = $pdo->prepare("UPDATE `{$childTbl}` SET `venue_id` = NULL WHERE `venue_id` IN ({$placeholders})");
+                    $det->execute($retiredVenueIds);
+                    $report['referencesDetached'] += $det->rowCount();
+                }
+            }
+        }
+
+        // 2. Re-link or sanitize checkin_stations referencing retired venues
+        if ($tableExists('checkin_stations') && $columnExists('checkin_stations', 'name')) {
+            $hasVenueId = $columnExists('checkin_stations', 'venue_id');
+            $hasGateCode = $columnExists('checkin_stations', 'gate_code');
+            $stCols = ['id', 'name'];
+            if ($hasVenueId) {
+                $stCols[] = 'venue_id';
+            }
+            if ($hasGateCode) {
+                $stCols[] = 'gate_code';
+            }
+            $stRows = $pdo->query('SELECT ' . implode(', ', $stCols) . ' FROM `checkin_stations`')->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            foreach ($stRows as $stRow) {
+                $sid = (string)($stRow['id'] ?? '');
+                $sName = (string)($stRow['name'] ?? '');
+                $sVenueId = $hasVenueId ? (string)($stRow['venue_id'] ?? '') : '';
+                $sGateCode = $hasGateCode ? strtoupper(trim((string)($stRow['gate_code'] ?? ''))) : '';
+
+                $pointsToRetired = $hasVenueId && $sVenueId !== '' && in_array($sVenueId, $retiredVenueIds, true);
+                $hasRetiredLabel = preg_match('/sama\s+indoor/i', $sName) === 1
+                    || in_array($sGateCode, ['SAMA-A', 'SAMA-ACC'], true);
+
+                if (!$pointsToRetired && !$hasRetiredLabel) {
+                    continue;
+                }
+
+                $newName = $cleanText($sName);
+                $newGate = $hasGateCode ? (string)($stRow['gate_code'] ?? '') : null;
+                $newVenueId = $pointsToRetired ? $msuVenueId : ($hasVenueId ? ($stRow['venue_id'] ?? null) : null);
+
+                if ($sid === '31000000-0000-4000-8000-000000000001' || $sGateCode === 'SAMA-A') {
+                    $newName = 'MSU Baroda — Main Registration Desk A';
+                    $newGate = 'MSU-A';
+                    $newVenueId = $msuVenueId;
+                } elseif ($sid === '31000000-0000-4000-8000-000000000002' || $sGateCode === 'SAMA-ACC') {
+                    $newName = 'MSU Baroda — Accessible Priority Desk';
+                    $newGate = 'MSU-ACC';
+                    $newVenueId = $msuVenueId;
+                }
+
+                $sets = ['`name` = :name'];
+                $params = [':name' => $newName, ':id' => $sid];
+                if ($hasVenueId) {
+                    $sets[] = '`venue_id` = :venue_id';
+                    $params[':venue_id'] = $newVenueId;
+                }
+                if ($hasGateCode) {
+                    $sets[] = '`gate_code` = :gate_code';
+                    $params[':gate_code'] = $newGate;
+                }
+                $upd = $pdo->prepare('UPDATE `checkin_stations` SET ' . implode(', ', $sets) . ' WHERE `id` = :id');
+                $upd->execute($params);
+                $report['stationsUpdated'] += $upd->rowCount();
+            }
+        }
+
+        // 3. Remove retired venue row(s) from venues
+        if (!empty($retiredVenueIds) && $tableExists('venues')) {
+            $placeholders = implode(', ', array_fill(0, count($retiredVenueIds), '?'));
+            $del = $pdo->prepare("DELETE FROM `venues` WHERE `id` IN ({$placeholders})");
+            $del->execute($retiredVenueIds);
+            $report['venuesRemoved'] += $del->rowCount();
+        }
+
+        // 4. Preserve ALL scheduled events (never hard-delete); replace retired venue names with TBC (To Be Confirmed)
+        $likeIndoor = '%' . 'sama' . ' ' . 'indoor' . '%';
+        $likeUniv   = '%' . 'sama' . ' ' . 'university' . '%';
+        $eventVenueCols = ['venue_name', 'venue', 'location'];
+        $textTargets = [
+            'programme_items'        => ['venue_name', 'description', 'title'],
+            'programme_sessions'     => ['venue_name', 'venue', 'location', 'description', 'title'],
+            'festival_sessions'      => ['title', 'description'],
+            'event_passes'           => ['venue_name', 'venue_label', 'venue', 'location'],
+            'checkins'               => ['venue_label'],
+            'attendance_records'     => ['venue_label'],
+            'volunteer_applications' => ['assigned_venue'],
+            'sli_applications'       => ['assigned_venue'],
+            'cms_sections'           => ['subtitle', 'body', 'data'],
+            'faq_items'              => ['question', 'answer'],
+            'announcements'          => ['title', 'message'],
+        ];
+
+        foreach ($textTargets as $tbl => $cols) {
+            if (!$tableExists($tbl) || !$columnExists($tbl, 'id')) {
+                continue;
+            }
+            foreach ($cols as $col) {
+                if (!$columnExists($tbl, $col)) {
+                    continue;
+                }
+                $isEventVenueCol = in_array($tbl, ['programme_items', 'programme_sessions'], true)
+                    && in_array($col, $eventVenueCols, true);
+                $sel = $pdo->prepare("SELECT `id`, `{$col}` FROM `{$tbl}` WHERE LOWER(COALESCE(`{$col}`, '')) LIKE :p1 OR LOWER(COALESCE(`{$col}`, '')) LIKE :p2");
+                $sel->execute([':p1' => $likeIndoor, ':p2' => $likeUniv]);
+                $matches = $sel->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                $updatedCount = 0;
+                foreach ($matches as $mRow) {
+                    $orig = (string)($mRow[$col] ?? '');
+                    $next = $cleanText($orig, $isEventVenueCol);
+                    if ($next !== $orig) {
+                        $upd = $pdo->prepare("UPDATE `{$tbl}` SET `{$col}` = :val WHERE `id` = :id");
+                        $upd->execute([':val' => $next, ':id' => $mRow['id']]);
+                        $updatedCount += $upd->rowCount();
+                    }
+                }
+                if ($updatedCount > 0) {
+                    $report['textFieldsSanitized']["{$tbl}.{$col}"] = $updatedCount;
+                }
+            }
+        }
+
+        return $report;
+    }
+}
+
+if (!function_exists('pfgEnsureGsfcVenuePartner')) {
+    /**
+     * Safe, idempotent helper for Migration 016:
+     *   - Updates any previously-replaced programme_items venues ('Participating Vadodara Venues')
+     *     to 'TBC (To Be Confirmed)' (preserving 100% of scheduled events — never deleting them)
+     *   - Upserts GSFC University, Vadodara as a published Venue Partner (with official logo)
+     *     and adds GSFC University to `venues` if not already present.
+     * Works portably on MySQL 8.0, MariaDB 10.4+, and SQLite.
+     */
+    function pfgEnsureGsfcVenuePartner(PDO $pdo): array
+    {
+        $isSqlite = strtolower((string)$pdo->getAttribute(PDO::ATTR_DRIVER_NAME)) === 'sqlite';
+        $tableExists = static function (string $table) use ($pdo, $isSqlite): bool {
+            if ($isSqlite) {
+                $st = $pdo->prepare("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = :tbl");
+                $st->execute([':tbl' => $table]);
+                return (int)$st->fetchColumn() > 0;
+            }
+            return pfgDbTableExists($pdo, $table);
+        };
+        $columnExists = static function (string $table, string $column) use ($pdo, $isSqlite, $tableExists): bool {
+            if (!$tableExists($table)) {
+                return false;
+            }
+            if ($isSqlite) {
+                $safeTable = str_replace('"', '""', $table);
+                $st = $pdo->query('PRAGMA table_info("' . $safeTable . '")');
+                if ($st) {
+                    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $colInfo) {
+                        if (strcasecmp((string)($colInfo['name'] ?? ''), $column) === 0) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            return pfgDbColumnExists($pdo, $table, $column);
+        };
+
+        $report = [
+            'tbcVenuesUpdated' => 0,
+            'gsfcVenueAdded'   => 0,
+            'gsfcOrgAdded'     => 0,
+            'gsfcPartnerAdded' => 0,
+        ];
+
+        // 1. Re-run retired-venue cleanup first (sets any remaining Sama events to TBC without deleting)
+        pfgCleanupRemovedVenues($pdo);
+
+        // 2. Update any event venues set to generic 'Participating Vadodara Venues' to explicit TBC (To Be Confirmed)
+        if ($tableExists('programme_items') && $columnExists('programme_items', 'venue_name')) {
+            $u1 = $pdo->prepare("UPDATE `programme_items` SET `venue_name` = 'TBC (To Be Confirmed)' WHERE `venue_name` = 'Participating Vadodara Venues'");
+            $u1->execute();
+            $report['tbcVenuesUpdated'] += $u1->rowCount();
+
+            $u2 = $pdo->prepare("UPDATE `programme_items` SET `venue_name` = 'MSU Baroda & TBC (To Be Confirmed)' WHERE `venue_name` = 'MSU Baroda & Participating Vadodara Venues'");
+            $u2->execute();
+            $report['tbcVenuesUpdated'] += $u2->rowCount();
+        }
+
+        // Resolve active edition ID
+        $editionId = '00000000-0000-4000-8000-000000002027';
+        if ($tableExists('festival_editions')) {
+            $edStmt = $pdo->query("SELECT `id` FROM `festival_editions` WHERE `is_active` = 1 LIMIT 1");
+            $foundEd = $edStmt ? $edStmt->fetchColumn() : false;
+            if (is_string($foundEd) && trim($foundEd) !== '') {
+                $editionId = trim($foundEd);
+            }
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $gsfcVenueId   = '30000000-0000-4000-8000-000000000004';
+        $gsfcOrgId     = '60000000-0000-4000-8000-000000000012';
+        $gsfcPartnerId = '61000000-0000-4000-8000-000000000012';
+
+        // 3. Add GSFC University to `venues` if not already present
+        if ($tableExists('venues') && $columnExists('venues', 'name')) {
+            $chkV = $pdo->query("SELECT COUNT(*) FROM `venues` WHERE LOWER(`name`) LIKE '%gsfc%'");
+            if ((int)($chkV ? $chkV->fetchColumn() : 0) === 0) {
+                $cols = ['id', 'edition_id', 'name', 'address', 'confirmation_status', 'accessibility_features', 'capacity'];
+                $vals = [':id', ':ed', ':name', ':addr', ':status', ':feat', ':cap'];
+                $params = [
+                    ':id'     => $gsfcVenueId,
+                    ':ed'     => $editionId,
+                    ':name'   => 'GSFC University, Vadodara',
+                    ':addr'   => 'Vigyan Bhavan, P. O. Fertilizernagar, Vadodara - 391750, Gujarat',
+                    ':status' => 'COMMITTED',
+                    ':feat'   => '["Venue partner campus"]',
+                    ':cap'    => 2000,
+                ];
+                if ($columnExists('venues', 'created_at')) {
+                    $cols[] = 'created_at';
+                    $vals[] = ':now';
+                    $params[':now'] = $now;
+                }
+                $insV = $pdo->prepare('INSERT INTO `venues` (`' . implode('`, `', $cols) . '`) VALUES (' . implode(', ', $vals) . ')');
+                $insV->execute($params);
+                $report['gsfcVenueAdded'] = $insV->rowCount();
+            }
+        }
+
+        // 4. Add GSFC University to `organizations` and `partners` as Venue Partner
+        if ($tableExists('organizations') && $tableExists('partners')) {
+            $findOrg = $pdo->query("SELECT `id` FROM `organizations` WHERE LOWER(`name`) LIKE '%gsfc%' LIMIT 1");
+            $existingOrgId = $findOrg ? $findOrg->fetchColumn() : false;
+            if (is_string($existingOrgId) && $existingOrgId !== '') {
+                $gsfcOrgId = $existingOrgId;
+            } else {
+                $orgCols = ['id', 'name', 'short_name', 'logo_url', 'logo_alt_text', 'description'];
+                $orgVals = [':id', ':name', ':short', ':logo', ':alt', ':desc'];
+                $orgParams = [
+                    ':id'    => $gsfcOrgId,
+                    ':name'  => 'GSFC University, Vadodara',
+                    ':short' => 'GSFC University',
+                    ':logo'  => '/assets/logos/gsfc-university.png',
+                    ':alt'   => 'GSFC University, Vadodara official logo',
+                    ':desc'  => 'Venue partner hosting inclusive sessions and festival activities in Vadodara.',
+                ];
+                if ($columnExists('organizations', 'website_url')) {
+                    $orgCols[] = 'website_url';
+                    $orgVals[] = ':web';
+                    $orgParams[':web'] = 'https://www.gsfcuniversity.ac.in/';
+                }
+                if ($columnExists('organizations', 'created_at')) {
+                    $orgCols[] = 'created_at';
+                    $orgVals[] = ':now';
+                    $orgParams[':now'] = $now;
+                }
+                $insO = $pdo->prepare('INSERT INTO `organizations` (`' . implode('`, `', $orgCols) . '`) VALUES (' . implode(', ', $orgVals) . ')');
+                $insO->execute($orgParams);
+                $report['gsfcOrgAdded'] = $insO->rowCount();
+            }
+
+            $chkP = $pdo->prepare("SELECT COUNT(*) FROM `partners` WHERE `organization_id` = :oid");
+            $chkP->execute([':oid' => $gsfcOrgId]);
+            if ((int)$chkP->fetchColumn() === 0) {
+                $pCols = ['id', 'edition_id', 'organization_id', 'category', 'consent_verified', 'display_order', 'status'];
+                $pVals = [':id', ':ed', ':oid', ':cat', ':cons', ':ord', ':stat'];
+                $pParams = [
+                    ':id'   => $gsfcPartnerId,
+                    ':ed'   => $editionId,
+                    ':oid'  => $gsfcOrgId,
+                    ':cat'  => 'Venue Partners',
+                    ':cons' => 1,
+                    ':ord'  => 7,
+                    ':stat' => 'PUBLISHED',
+                ];
+                if ($columnExists('partners', 'created_at')) {
+                    $pCols[] = 'created_at';
+                    $pVals[] = ':now';
+                    $pParams[':now'] = $now;
+                }
+                if ($columnExists('partners', 'updated_at')) {
+                    $pCols[] = 'updated_at';
+                    $pVals[] = ':upd';
+                    $pParams[':upd'] = $now;
+                }
+                $insP = $pdo->prepare('INSERT INTO `partners` (`' . implode('`, `', $pCols) . '`) VALUES (' . implode(', ', $pVals) . ')');
+                $insP->execute($pParams);
+                $report['gsfcPartnerAdded'] = $insP->rowCount();
+            }
+        }
+
+        return $report;
     }
 }
 

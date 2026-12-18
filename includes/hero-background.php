@@ -6,20 +6,17 @@ $heroSecondaryStrokeColor = isset($secondaryStrokeColor) && is_string($secondary
 ?>
 <div
   aria-hidden="true"
-  class="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden"
+  class="pfg-hero-bg pointer-events-none select-none absolute inset-0 z-0 overflow-hidden"
 >
   <!-- Subtle luminous radial center wash keeping headline & body copy spotless -->
-  <div
-    class="absolute inset-0"
-    style="background: radial-gradient(ellipse 56% 52% at 50% 42%, rgba(246, 239, 255, 0.78) 0%, rgba(242, 233, 254, 0.35) 64%, rgba(235, 224, 252, 0.55) 100%);"
-  ></div>
+  <div class="pfg-hero-wash absolute inset-0"></div>
 
   <!-- CENTER-BOTTOM CONNECTING HORIZON WAVES -->
   <svg
     viewBox="0 0 1360 272"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    class="absolute bottom-0 left-[14%] h-auto w-[72%] opacity-85 md:opacity-95"
+    class="pfg-hero-waves absolute bottom-[44px] left-0 h-auto w-full opacity-80 sm:bottom-[26px] sm:left-[6%] sm:w-[88%] sm:opacity-85 md:bottom-0 md:left-[14%] md:w-[72%] md:opacity-95"
     aria-hidden="true"
     focusable="false"
   >
@@ -41,7 +38,7 @@ $heroSecondaryStrokeColor = isset($secondaryStrokeColor) && is_string($secondary
   </svg>
 
   <!-- UPPER LEFT — Statue of Unity -->
-  <div class="absolute left-0 top-[1%] w-[155px] opacity-75 sm:top-[2%] sm:w-[225px] sm:opacity-90 md:top-[4%] md:w-[295px] md:opacity-95 lg:w-[375px] lg:opacity-100 xl:top-[5%] xl:w-[445px]">
+  <div class="pfg-hero-monument pfg-hero-monument--unity absolute left-0 top-[1%] w-[46vw] min-w-[168px] max-w-[235px] opacity-90 sm:top-[2%] sm:w-[250px] md:top-[4%] md:w-[295px] md:opacity-95 lg:w-[375px] lg:opacity-100 xl:top-[5%] xl:w-[445px]">
     <svg
       viewBox="0 0 700 440"
       fill="none"
@@ -76,7 +73,7 @@ $heroSecondaryStrokeColor = isset($secondaryStrokeColor) && is_string($secondary
   </div>
 
   <!-- LOWER LEFT — Adalaj Stepwell -->
-  <div class="hidden md:block md:absolute md:bottom-0 md:left-0 md:w-[310px] md:opacity-95 lg:w-[400px] lg:opacity-100 xl:w-[475px]">
+  <div class="pfg-hero-monument pfg-hero-monument--adalaj block absolute left-0 bottom-[52px] sm:bottom-[34px] md:bottom-0 w-[47vw] min-w-[170px] max-w-[240px] opacity-85 md:w-[310px] md:opacity-95 lg:w-[400px] lg:opacity-100 xl:w-[475px]">
     <svg
       viewBox="0 0 720 572"
       fill="none"
@@ -111,7 +108,7 @@ $heroSecondaryStrokeColor = isset($secondaryStrokeColor) && is_string($secondary
   </div>
 
   <!-- UPPER RIGHT — Somnath Temple -->
-  <div class="absolute right-0 top-[2%] w-[165px] opacity-75 sm:top-[4%] sm:w-[235px] sm:opacity-90 md:top-[7%] md:w-[300px] md:opacity-95 lg:w-[385px] lg:opacity-100 xl:top-[9%] xl:w-[455px]">
+  <div class="pfg-hero-monument pfg-hero-monument--somnath absolute right-0 top-[1.5%] w-[48vw] min-w-[172px] max-w-[245px] opacity-90 sm:top-[3.5%] sm:w-[260px] md:top-[7%] md:w-[300px] md:opacity-95 lg:w-[385px] lg:opacity-100 xl:top-[9%] xl:w-[455px]">
     <svg
       viewBox="0 0 728 430"
       fill="none"
@@ -146,7 +143,7 @@ $heroSecondaryStrokeColor = isset($secondaryStrokeColor) && is_string($secondary
   </div>
 
   <!-- LOWER RIGHT — Gujarati Lakeside Pavilion -->
-  <div class="hidden md:block md:absolute md:bottom-0 md:right-0 md:w-[310px] md:opacity-95 lg:w-[400px] lg:opacity-100 xl:w-[480px]">
+  <div class="pfg-hero-monument pfg-hero-monument--pavilion block absolute right-0 bottom-[54px] sm:bottom-[36px] md:bottom-0 w-[47vw] min-w-[170px] max-w-[240px] opacity-85 md:w-[310px] md:opacity-95 lg:w-[400px] lg:opacity-100 xl:w-[480px]">
     <svg
       viewBox="0 0 728 502"
       fill="none"
@@ -179,4 +176,7 @@ $heroSecondaryStrokeColor = isset($secondaryStrokeColor) && is_string($secondary
       />
     </svg>
   </div>
+
+  <!-- Mobile-only soft central readability halo preserving crisp corner monuments -->
+  <div class="pfg-hero-center-veil absolute inset-0"></div>
 </div>

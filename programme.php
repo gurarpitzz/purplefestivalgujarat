@@ -20,7 +20,7 @@ $FALLBACK_PROGRAMME_FULL = [
         'timeSlot' => '08:30 – 09:30 IST',
         'title' => 'Participant Check-in, Accessible Welcome & Registration Desk',
         'category' => 'Registration',
-        'venueName' => 'Sama Indoor Stadium & MSU Baroda',
+        'venueName' => 'MSU Baroda & TBC (To Be Confirmed)',
         'venueConfirmationStatus' => 'PROPOSED',
         'description' => 'Registration ID (PFG-2027-NNNNNN) verification at the Vadodara Registration Desk, Braille & large-print programme distribution, ISL helpdesk, and wheelchair shuttle orientation.',
         'accessibilityServices' => ['ISL Interpretation', 'Braille Programme', 'Step-Free Access', 'Sighted Guides'],
@@ -56,8 +56,8 @@ $FALLBACK_PROGRAMME_FULL = [
         'timeSlot' => '14:00 – 16:30 IST',
         'title' => 'Sports Championships — Opening Heats (25 Adaptive Disciplines)',
         'category' => 'Inclusive Sports',
-        'venueName' => 'Sama Indoor Stadium',
-        'venueConfirmationStatus' => 'CONFIRMED',
+        'venueName' => 'TBC (To Be Confirmed)',
+        'venueConfirmationStatus' => 'PROPOSED',
         'description' => 'Adaptive athletics, wheelchair basketball, boccia, blind cricket demonstrations, and inclusive youth sports.',
         'accessibilityServices' => ['Step-Free Courts', 'Wheelchair Charging Bay', 'Medical Support', 'ISL Volunteers'],
         'displayOrder' => 4,
@@ -129,9 +129,9 @@ $FALLBACK_PROGRAMME_FULL = [
         'timeSlot' => '16:30 – 18:30 IST',
         'title' => 'Sitaare Zameen Par — Inclusive Celebrity Exhibition Match',
         'category' => 'Inclusive Sports',
-        'venueName' => 'Sama Indoor Stadium',
-        'venueConfirmationStatus' => 'CONFIRMED',
-        'description' => 'Flagship unified exhibition match bringing together para-athletes, youth players, and guest personalities at Sama Indoor Stadium.',
+        'venueName' => 'TBC (To Be Confirmed)',
+        'venueConfirmationStatus' => 'PROPOSED',
+        'description' => 'Flagship unified exhibition match bringing together para-athletes, youth players, and guest personalities in Vadodara.',
         'accessibilityServices' => ['Wheelchair Seating', 'ISL Interpretation', 'Audio Commentary', 'Accessible Restrooms'],
         'displayOrder' => 10,
     ],
@@ -154,8 +154,8 @@ $FALLBACK_PROGRAMME_FULL = [
         'timeSlot' => '12:00 – 14:00 IST',
         'title' => 'Sports Championships Finals & Medal Ceremonies',
         'category' => 'Inclusive Sports',
-        'venueName' => 'Sama Indoor Stadium',
-        'venueConfirmationStatus' => 'CONFIRMED',
+        'venueName' => 'TBC (To Be Confirmed)',
+        'venueConfirmationStatus' => 'PROPOSED',
         'description' => 'Championship finals across adaptive disciplines celebrating athletic excellence and inclusive sportsmanship.',
         'accessibilityServices' => ['Step-Free Podium', 'ISL Interpretation', 'Medical Support'],
         'displayOrder' => 12,
@@ -212,15 +212,34 @@ $resolveVenueConfirmation = static function (?string $venueName, ?string $explic
     return 'PROPOSED';
 };
 
+$isRetiredVenueName = static function (?string $name): bool {
+    return $name !== null && preg_match('/sama\s+(?:indoor|university)|sama,\s*vadodara/i', $name) === 1;
+};
+
+$sanitizeProgrammeText = static function (?string $val, bool $isVenueField = false): ?string {
+    if ($val === null || trim($val) === '') {
+        return $isVenueField ? 'TBC (To Be Confirmed)' : $val;
+    }
+    $clean = preg_replace('/sama\s+(?:indoor\s+stadium|university)\s*&\s*msu\s+baroda/iu', 'MSU Baroda & TBC (To Be Confirmed)', $val) ?? $val;
+    $clean = preg_replace('/sama\s+(?:indoor\s+stadium|university)\s*&\s*participating\s+vadodara\s+venues/iu', 'TBC (To Be Confirmed)', $clean) ?? $clean;
+    $clean = preg_replace('/\bat\s+sama\s+(?:indoor\s+stadium|university)\b/iu', 'in Vadodara (venue TBC)', $clean) ?? $clean;
+    $clean = preg_replace('/sama\s+(?:indoor\s+stadium|university)/iu', 'TBC (To Be Confirmed)', $clean) ?? $clean;
+    return $clean;
+};
+
 if (function_exists('getDb')) {
     try {
         $pdo = getDb();
 
-        // Load venues for confirmation status lookup (§36.1)
+        // Load venues for confirmation status lookup (§36.1), excluding retired venues
         try {
             $vStmt = $pdo->query('SELECT id, name, confirmation_status FROM venues');
             if ($vStmt) {
-                $dbVenueRows = $vStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                $rawVenueRows = $vStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                $dbVenueRows = array_values(array_filter(
+                    $rawVenueRows,
+                    static fn(array $v): bool => !$isRetiredVenueName(isset($v['name']) ? (string)$v['name'] : null)
+                ));
             }
         } catch (\Throwable $e) {
             $dbVenueRows = [];
@@ -280,20 +299,24 @@ if (function_exists('getDb')) {
                         $services[] = 'Wheelchair Accessible';
                     }
                 }
-                $resolvedVenueName = !empty($row['venue_name'])
+                $rawVenueName = !empty($row['venue_name'])
                     ? (string)$row['venue_name']
                     : (!empty($row['joined_venue_name']) ? (string)$row['joined_venue_name'] : null);
-                $venueStatus = $resolveVenueConfirmation(
-                    $resolvedVenueName,
-                    isset($row['joined_venue_confirmation_status']) ? (string)$row['joined_venue_confirmation_status'] : null,
-                    $dbVenueRows
-                );
+                $wasRetiredVenue = $isRetiredVenueName($rawVenueName);
+                $resolvedVenueName = $sanitizeProgrammeText($rawVenueName, true);
+                $venueStatus = ($wasRetiredVenue || $resolvedVenueName === 'TBC (To Be Confirmed)')
+                    ? 'PROPOSED'
+                    : $resolveVenueConfirmation(
+                        $resolvedVenueName,
+                        isset($row['joined_venue_confirmation_status']) ? (string)$row['joined_venue_confirmation_status'] : null,
+                        $dbVenueRows
+                    );
                 $items[] = [
                     'id' => (string)($row['id'] ?? ''),
                     'dayNumber' => (int)($row['day_number'] ?? 1),
                     'timeSlot' => (string)($row['time_slot'] ?? ''),
                     'title' => (string)($row['title'] ?? ''),
-                    'description' => $row['description'] ?? null,
+                    'description' => isset($row['description']) ? $sanitizeProgrammeText((string)$row['description']) : null,
                     'category' => (string)($row['category'] ?? ''),
                     'venueName' => $resolvedVenueName,
                     'venueConfirmationStatus' => $venueStatus,
@@ -343,18 +366,22 @@ if (function_exists('getDb')) {
                     if (!empty($sRow['wheelchair_accessible'])) {
                         $sBadges[] = 'Wheelchair Accessible';
                     }
-                    $sVenueName = !empty($sRow['venue_name']) ? (string)$sRow['venue_name'] : null;
-                    $sVenueStatus = $resolveVenueConfirmation(
-                        $sVenueName,
-                        isset($sRow['venue_confirmation_status']) ? (string)$sRow['venue_confirmation_status'] : null,
-                        $dbVenueRows
-                    );
+                    $rawSessionVenue = !empty($sRow['venue_name']) ? (string)$sRow['venue_name'] : null;
+                    $sessionWasRetired = $isRetiredVenueName($rawSessionVenue);
+                    $sVenueName = $sanitizeProgrammeText($rawSessionVenue, true);
+                    $sVenueStatus = ($sessionWasRetired || $sVenueName === 'TBC (To Be Confirmed)')
+                        ? 'PROPOSED'
+                        : $resolveVenueConfirmation(
+                            $sVenueName,
+                            isset($sRow['venue_confirmation_status']) ? (string)$sRow['venue_confirmation_status'] : null,
+                            $dbVenueRows
+                        );
                     $items[] = [
                         'id' => 'session-' . $sid,
                         'dayNumber' => max(1, min(3, (int)($sRow['day_number'] ?? 1))),
                         'timeSlot' => $slotStr,
                         'title' => (string)($sRow['title'] ?? ''),
-                        'description' => $sRow['description'] ?? null,
+                        'description' => isset($sRow['description']) ? $sanitizeProgrammeText((string)$sRow['description']) : null,
                         'category' => (string)($sRow['track'] ?? 'Session'),
                         'venueName' => $sVenueName,
                         'venueConfirmationStatus' => $sVenueStatus,

@@ -485,7 +485,7 @@ pfgTest('T5-06', 'Phase 9 Manual Registration Desk: search, zero sensitive leaks
     pfgAssert($rDeskSli['status'] === 201, 'SLI creation for desk test failed');
     $deskSliId = (string)$rDeskSli['json']['registration']['id'];
     p2Http('PATCH', '/api/admin/registrations?id=' . urlencode($deskSliId), ['status' => 'APPROVED'], $saSess['cookies'], ['X-CSRF-Token' => $saSess['csrf']]);
-    $rSliMark = p2Http('POST', '/api/attendance/mark', ['registrationId' => $deskSliId, 'attendanceDateIst' => '2027-01-21', 'venueLabel' => 'Sama Desk 1'], $sessA['cookies'], ['X-CSRF-Token' => $sessA['csrf']]);
+    $rSliMark = p2Http('POST', '/api/attendance/mark', ['registrationId' => $deskSliId, 'attendanceDateIst' => '2027-01-21', 'venueLabel' => 'MSU Desk 1'], $sessA['cookies'], ['X-CSRF-Token' => $sessA['csrf']]);
     pfgAssert($rSliMark['status'] === 201, "Approved accountless SLI Day 1 mark failed: {$rSliMark['body']}");
 
     // 1. Search by ID, name, and phone — verify zero sensitive fields leaked
@@ -516,7 +516,7 @@ pfgTest('T5-06', 'Phase 9 Manual Registration Desk: search, zero sensitive leaks
     $rMark1 = p2Http('POST', '/api/attendance/mark', [
         'registrationId'    => $eligId,
         'attendanceDateIst' => '2027-01-21',
-        'venueLabel'        => 'Sama Stadium Desk 1',
+        'venueLabel'        => 'MSU Baroda Desk 1',
     ], $sessA['cookies'], ['X-CSRF-Token' => $sessA['csrf']]);
     pfgAssert($rMark1['status'] === 201 && ($rMark1['json']['record']['status'] ?? '') === 'PRESENT', "First mark expected 201, got {$rMark1['status']}: {$rMark1['body']}");
     $recId = (string)$rMark1['json']['record']['id'];
@@ -681,8 +681,8 @@ pfgTest('T5-08', 'Phase 11/12: venues, programme gating & Proposed label, duty o
     $propVenueId = (string)$rVenProp['json']['venue']['id'];
 
     $rVenConf = p2Http('POST', '/api/admin/venues', [
-        'name'               => 'Confirmed Sama Hall ' . bin2hex(random_bytes(2)),
-        'address'            => 'Sama Road, Vadodara',
+        'name'               => 'Confirmed Vadodara Hall ' . bin2hex(random_bytes(2)),
+        'address'            => 'Pratapgunj, Vadodara',
         'confirmationStatus' => 'CONFIRMED',
         'capacity'           => 500,
     ], $saSess['cookies'], ['X-CSRF-Token' => $saSess['csrf']]);

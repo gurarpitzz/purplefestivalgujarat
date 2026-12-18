@@ -58,13 +58,6 @@ $FALLBACK_ACCOMMODATIONS = defined('ACCOMMODATION_TYPES_SEED') && is_array(ACCOM
 
 $FALLBACK_VENUES = [
     [
-        'id' => 'v-1',
-        'name' => 'Sama Indoor Stadium',
-        'address' => 'Sama, Vadodara, Gujarat',
-        'confirmationStatus' => 'CONFIRMED',
-        'accessibilityFeatures' => ['Step-free entry', 'Wheelchair-accessible courts', 'Accessible restrooms', 'Para-sports ready'],
-    ],
-    [
         'id' => 'v-2',
         'name' => 'The Maharaja Sayajirao University of Baroda (FSW & Dept. of Physical Education)',
         'address' => 'Pratapgunj, Vadodara, Gujarat',
@@ -77,6 +70,13 @@ $FALLBACK_VENUES = [
         'address' => 'Gotri, Vadodara, Gujarat',
         'confirmationStatus' => 'PENDING',
         'accessibilityFeatures' => ['Pending final venue confirmation'],
+    ],
+    [
+        'id' => 'v-4',
+        'name' => 'GSFC University, Vadodara',
+        'address' => 'Vigyan Bhavan, P. O. Fertilizernagar, Vadodara - 391750, Gujarat',
+        'confirmationStatus' => 'COMMITTED',
+        'accessibilityFeatures' => ['Campus venue partner'],
     ],
 ];
 
@@ -134,6 +134,10 @@ if (function_exists('getDb')) {
         ");
         if ($stmtVen) {
             foreach ($stmtVen->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $venueName = (string)($row['name'] ?? '');
+                if (preg_match('/sama\s+indoor/i', $venueName)) {
+                    continue;
+                }
                 $features = $row['accessibility_features'] ?? [];
                 if (is_string($features) && $features !== '') {
                     $decoded = json_decode($features, true);
@@ -141,7 +145,7 @@ if (function_exists('getDb')) {
                 }
                 $venues[] = [
                     'id' => (string)($row['id'] ?? ''),
-                    'name' => (string)($row['name'] ?? ''),
+                    'name' => $venueName,
                     'address' => $row['address'] ?? null,
                     'confirmationStatus' => (string)($row['confirmation_status'] ?? 'PENDING'),
                     'accessibilityFeatures' => is_array($features) ? $features : [],
@@ -178,6 +182,9 @@ if (empty($accommodationList)) {
 if (empty($venues)) {
     $venues = $FALLBACK_VENUES;
 }
+$venues = array_values(array_filter($venues, static function (array $venue): bool {
+    return !preg_match('/sama\s+indoor/i', (string)($venue['name'] ?? ''));
+}));
 
 // Group active DB/fallback accommodation services into 4 clear editorial rows
 // while guaranteeing every single active accommodation item is displayed.
@@ -235,7 +242,7 @@ $officialEmail = defined('OFFICIAL_FESTIVAL_EMAIL') && is_string(OFFICIAL_FESTIV
 
 $extraHeadHtml = (isset($extraHeadHtml) ? $extraHeadHtml . "\n" : '')
     . '  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..800;1,8..60,400..700&display=swap" />' . "\n"
-    . '  <link rel="stylesheet" href="/assets/css/accessibility-page.css?v=5" />';
+    . '  <link rel="stylesheet" href="/assets/css/accessibility-page.css?v=6" />';
 
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -407,6 +414,13 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <!-- Ruled Editorial Accordion List -->
+      <?php
+      $mobileInlineFigurines = [
+          4 => ['slot' => '1', 'slug' => 'disabilities-chain-01', 'width' => 756, 'height' => 1249],
+          10 => ['slot' => '2', 'slug' => 'disabilities-chain-02', 'width' => 756, 'height' => 1242],
+          15 => ['slot' => '3', 'slug' => 'disabilities-chain-03', 'width' => 756, 'height' => 1229],
+      ];
+      ?>
       <div id="disability-grid" class="pfg-a11y-accordion">
         <?php foreach ($disabilityList as $dIdx => $dItem):
             $isOpen = ($dIdx === 0);
@@ -480,6 +494,28 @@ require_once __DIR__ . '/includes/header.php';
               </p>
             </div>
           </article>
+          <?php if (isset($mobileInlineFigurines[$dIdx])):
+              $fig = $mobileInlineFigurines[$dIdx];
+          ?>
+            <div
+              class="pfg-a11y-inline-figurine"
+              data-inline-figurine="<?= htmlspecialchars($fig['slot'], ENT_QUOTES, 'UTF-8') ?>"
+              aria-hidden="true"
+            >
+              <picture class="pfg-a11y-inline-figurine__picture">
+                <source srcset="/assets/editorial/<?= htmlspecialchars($fig['slug'], ENT_QUOTES, 'UTF-8') ?>.webp?v=1" type="image/webp" />
+                <img
+                  src="/assets/editorial/<?= htmlspecialchars($fig['slug'], ENT_QUOTES, 'UTF-8') ?>.png?v=1"
+                  alt=""
+                  width="<?= (int)$fig['width'] ?>"
+                  height="<?= (int)$fig['height'] ?>"
+                  loading="lazy"
+                  decoding="async"
+                  class="pfg-a11y-inline-figurine__img"
+                />
+              </picture>
+            </div>
+          <?php endif; ?>
         <?php endforeach; ?>
       </div>
         </div><!-- /.pfg-a11y-directory__main -->
@@ -586,11 +622,13 @@ require_once __DIR__ . '/includes/header.php';
   var emptyState = document.getElementById('disability-empty-state');
   var resetBtn = document.getElementById('disability-reset-btn');
   var rows = Array.prototype.slice.call(section.querySelectorAll('[data-disability-card="true"]'));
+  var inlineFigurines = Array.prototype.slice.call(section.querySelectorAll('[data-inline-figurine]'));
   var total = rows.length;
 
   function applyFilters() {
     var query = searchInput ? String(searchInput.value || '').trim().toLowerCase() : '';
     var selectedGroup = categorySelect ? String(categorySelect.value || 'All') : 'All';
+    var isFiltered = query !== '' || selectedGroup !== 'All';
     var visibleCount = 0;
 
     rows.forEach(function (row) {
@@ -601,6 +639,10 @@ require_once __DIR__ . '/includes/header.php';
       var show = matchesGroup && matchesQuery;
       row.hidden = !show;
       if (show) visibleCount += 1;
+    });
+
+    inlineFigurines.forEach(function (fig) {
+      fig.hidden = isFiltered;
     });
 
     if (countStatus) {

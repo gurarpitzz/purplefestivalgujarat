@@ -63,7 +63,7 @@ $resolvedRobots = isset($pageRobots) && trim((string)$pageRobots) !== ''
         ? 'noindex, nofollow, noarchive'
         : 'index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1');
 
-$defaultKeywords = 'Purple Festival Gujarat 2027, PurpleFest Gujarat 2027, PurpleFest Vadodara 2027, Gujarat Disability Inclusion Festival 2027, 28–30 January 2027, Disability Inclusion India 2027, Accessibility India, RPwD Act 2016, 21 Benchmark Disabilities, Sports Championships Gujarat 2027, Assistive Technology Expo 2027, Inclusive Education NEP 2020, Viksit Bharat 2047, Indian Sign Language, Sama Indoor Stadium Vadodara, MSU Baroda';
+$defaultKeywords = 'Purple Festival Gujarat 2027, PurpleFest Gujarat 2027, PurpleFest Vadodara 2027, Gujarat Disability Inclusion Festival 2027, 28–30 January 2027, Disability Inclusion India 2027, Accessibility India, RPwD Act 2016, 21 Benchmark Disabilities, Sports Championships Gujarat 2027, Assistive Technology Expo 2027, Inclusive Education NEP 2020, Viksit Bharat 2047, Indian Sign Language, MSU Baroda';
 $resolvedKeywords = isset($pageKeywords) && trim((string)$pageKeywords) !== ''
     ? trim((string)$pageKeywords) . ', ' . $defaultKeywords
     : $defaultKeywords;
@@ -168,7 +168,7 @@ $defaultSchemaGraphItems = [
         'image' => [$ogImage],
         'location' => [
             '@type' => 'Place',
-            'name' => 'Sama Indoor Stadium & Participating Vadodara Venues',
+            'name' => 'Participating Vadodara Venues',
             'address' => [
                 '@type' => 'PostalAddress',
                 'addressLocality' => 'Vadodara',
@@ -178,8 +178,8 @@ $defaultSchemaGraphItems = [
             ],
             'geo' => [
                 '@type' => 'GeoCoordinates',
-                'latitude' => 22.3326,
-                'longitude' => 73.1982,
+                'latitude' => 22.3245,
+                'longitude' => 73.1818,
             ],
         ],
         'organizer' => [
@@ -305,6 +305,8 @@ $schemaJsonOutput = function_exists('pfgSafeJsonForScript')
   <!-- Homepage Above-the-Fold Hero Illustration Preloads -->
   <link rel="preload" as="image" href="/assets/illustrations/statue-of-unity.png" fetchpriority="high" />
   <link rel="preload" as="image" href="/assets/illustrations/somnath-temple.png" fetchpriority="high" />
+  <link rel="preload" as="image" href="/assets/illustrations/adalaj-stepwell.png" />
+  <link rel="preload" as="image" href="/assets/illustrations/gujarat-pavilion.png" />
   <?php endif; ?>
 
   <!-- Early Accessibility Preferences Init (prevents FOUC before first paint — FND-46) -->
@@ -313,7 +315,7 @@ $schemaJsonOutput = function_exists('pfgSafeJsonForScript')
   </script>
 
   <!-- Compiled Tailwind & Design System CSS -->
-  <link rel="stylesheet" href="/assets/css/app.css?v=2" />
+  <link rel="stylesheet" href="/assets/css/app.css?v=3" />
   <link rel="stylesheet" href="/assets/css/a11y-tools.css?v=5" />
 
   <!-- Schema.org JSON-LD -->

@@ -167,7 +167,7 @@ $FALLBACK_PROGRAMME = [
         'timeSlot' => '08:30 – 09:30 IST',
         'title' => 'Participant Check-in, Accessible Welcome & Registration Desk',
         'category' => 'Registration',
-        'venueName' => 'Sama Indoor Stadium & MSU Baroda',
+        'venueName' => 'MSU Baroda & TBC (To Be Confirmed)',
         'description' => 'Registration ID (PFG-2027-NNNNNN) verification at the Vadodara Registration Desk, Braille & large-print programme distribution, ISL helpdesk, and wheelchair shuttle orientation.',
     ],
     [
@@ -194,7 +194,7 @@ $FALLBACK_PROGRAMME = [
         'timeSlot' => '14:00 – 16:30 IST',
         'title' => 'Sports Championships — Opening Heats (25 Adaptive Disciplines)',
         'category' => 'Inclusive Sports',
-        'venueName' => 'Sama Indoor Stadium',
+        'venueName' => 'TBC (To Be Confirmed)',
         'description' => 'Adaptive athletics, wheelchair basketball, boccia, blind cricket demonstrations, and inclusive youth sports.',
     ],
     [
@@ -271,6 +271,16 @@ $FALLBACK_PARTNERS = [
         'logoUrl' => '/assets/logos/gmers-gotri.png',
         'logoAltText' => 'GMERS Medical College and Hospital, Gotri crest',
         'description' => 'Venue and medical readiness partner.',
+    ],
+    [
+        'partnerId' => 'p-12',
+        'category' => 'Venue Partners',
+        'orgName' => 'GSFC University, Vadodara',
+        'shortName' => 'GSFC University',
+        'logoUrl' => '/assets/logos/gsfc-university.png',
+        'logoAltText' => 'GSFC University, Vadodara official logo',
+        'websiteUrl' => 'https://www.gsfcuniversity.ac.in/',
+        'description' => 'Venue partner hosting inclusive sessions and festival activities in Vadodara.',
     ],
     [
         'partnerId' => 'p-7',
@@ -395,7 +405,7 @@ $FESTIVAL_HIGHLIGHTS = [
     [
         'title' => 'Sports Championships',
         'category' => '25 Adaptive Disciplines',
-        'description' => 'Unified athletic events, wheelchair basketball, boccia, blind cricket, and inclusive youth sports hosted at Sama Indoor Stadium and university grounds.',
+        'description' => 'Unified athletic events, wheelchair basketball, boccia, blind cricket, and inclusive youth sports hosted across participating Vadodara venues and university grounds.',
         'icon' => 'trophy',
     ],
     [
@@ -537,15 +547,25 @@ if (function_exists('getDb')) {
             LIMIT 6
         ");
         if ($stmtProg) {
+            $sanitizeProgVenue = static function (?string $val, bool $isVenueField = false): ?string {
+                if ($val === null || trim($val) === '') {
+                    return $isVenueField ? 'TBC (To Be Confirmed)' : $val;
+                }
+                $clean = preg_replace('/sama\s+(?:indoor\s+stadium|university)\s*&\s*msu\s+baroda/iu', 'MSU Baroda & TBC (To Be Confirmed)', $val) ?? $val;
+                $clean = preg_replace('/sama\s+(?:indoor\s+stadium|university)\s*&\s*participating\s+vadodara\s+venues/iu', 'TBC (To Be Confirmed)', $clean) ?? $clean;
+                $clean = preg_replace('/\bat\s+sama\s+(?:indoor\s+stadium|university)\b/iu', 'in Vadodara (venue TBC)', $clean) ?? $clean;
+                $clean = preg_replace('/sama\s+(?:indoor\s+stadium|university)/iu', 'TBC (To Be Confirmed)', $clean) ?? $clean;
+                return $clean;
+            };
             foreach ($stmtProg->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $programme[] = [
                     'id' => (string)($row['id'] ?? ''),
                     'dayNumber' => (int)($row['day_number'] ?? 1),
                     'timeSlot' => (string)($row['time_slot'] ?? ''),
                     'title' => (string)($row['title'] ?? ''),
-                    'description' => $row['description'] ?? null,
+                    'description' => isset($row['description']) ? $sanitizeProgVenue((string)$row['description'], false) : null,
                     'category' => (string)($row['category'] ?? ''),
-                    'venueName' => $row['venue_name'] ?? null,
+                    'venueName' => $sanitizeProgVenue(isset($row['venue_name']) ? (string)$row['venue_name'] : null, true),
                 ];
             }
         }
@@ -787,7 +807,7 @@ $structuredGraph = [
             'image' => [$siteUrl . '/assets/logos/purple-festival.jpg'],
             'location' => [
                 '@type' => 'Place',
-                'name' => 'Sama Indoor Stadium & Participating Vadodara Venues',
+                'name' => 'Participating Vadodara Venues',
                 'address' => [
                     '@type' => 'PostalAddress',
                     'addressLocality' => 'Vadodara',
@@ -797,8 +817,8 @@ $structuredGraph = [
                 ],
                 'geo' => [
                     '@type' => 'GeoCoordinates',
-                    'latitude' => 22.3326,
-                    'longitude' => 73.1982,
+                    'latitude' => 22.3245,
+                    'longitude' => 73.1818,
                 ],
             ],
             'organizer' => [
@@ -841,10 +861,10 @@ $extraHeadHtml = (isset($extraHeadHtml) ? $extraHeadHtml . "\n" : '')
     . '  <link rel="stylesheet" href="/assets/css/hero-tagline-smile.css?v=1" />' . "\n"
     . '  <link rel="stylesheet" href="/assets/css/viksit-section.css?v=1" />' . "\n"
     . '  <link rel="stylesheet" href="/assets/css/disabilities-section.css?v=2" />' . "\n"
-    . '  <link rel="stylesheet" href="/assets/css/partners-section.css?v=2" />' . "\n"
+    . '  <link rel="stylesheet" href="/assets/css/partners-section.css?v=3" />' . "\n"
     . '  <link rel="stylesheet" href="/assets/css/home-whats-on.css?v=1" />' . "\n"
     . '  <link rel="stylesheet" href="/assets/css/home-programme-highlights.css?v=1" />' . "\n"
-    . '  <link rel="stylesheet" href="/assets/css/home-festival-grounds.css?v=5" />' . "\n"
+    . '  <link rel="stylesheet" href="/assets/css/home-festival-grounds.css?v=6" />' . "\n"
     . '  <link rel="stylesheet" href="/assets/css/home-faq-contact.css?v=3" />';
 
 $extraFooterHtml = (isset($extraFooterHtml) ? $extraFooterHtml . "\n" : '')

@@ -753,7 +753,7 @@ if (!function_exists('confirmParticipantCheckin')) {
 
         $credentialId = trim((string)($params['credentialId'] ?? $params['credential_id'] ?? ''));
         $operatorUserId = trim((string)($params['operatorUserId'] ?? $params['operator_user_id'] ?? ''));
-        $venueLabel = trim((string)($params['venueLabel'] ?? $params['venue_label'] ?? 'Main Gate — Sama Indoor Stadium'));
+        $venueLabel = trim((string)($params['venueLabel'] ?? $params['venue_label'] ?? 'Main Registration Desk — Vadodara'));
         $stationId = !empty($params['stationId']) ? trim((string)$params['stationId']) : (!empty($params['station_id']) ? trim((string)$params['station_id']) : null);
         $method = trim((string)($params['method'] ?? 'QR_CAMERA'));
         if (!in_array($method, ['QR_CAMERA', 'USB_SCANNER', 'MANUAL_ID'], true)) {
@@ -809,7 +809,7 @@ if (!function_exists('confirmParticipantCheckin')) {
                 ':user_id'           => !empty($credential['user_id']) ? $credential['user_id'] : null,
                 ':operator_user_id'  => $operatorUserId,
                 ':station_id'        => ($stationId !== null && $stationId !== '') ? $stationId : null,
-                ':venue_label'       => $venueLabel !== '' ? $venueLabel : 'Main Gate — Sama Indoor Stadium',
+                ':venue_label'       => $venueLabel !== '' ? $venueLabel : 'Main Registration Desk — Vadodara',
                 ':entitlement_scope' => $entitlementScope,
                 ':checkin_date_ist'  => $todayIst,
                 ':method'            => $method,

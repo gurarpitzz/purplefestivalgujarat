@@ -18,7 +18,7 @@
     hi: {
       code: "hi",
       htmlLang: "hi-IN",
-      scriptUrl: "/assets/js/i18n-hi.js?v=2",
+      scriptUrl: "/assets/js/i18n-hi.js?v=4",
       fontUrl:
         "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap",
       fontId: "pfg-font-noto-devanagari",
@@ -27,7 +27,7 @@
     gu: {
       code: "gu",
       htmlLang: "gu-IN",
-      scriptUrl: "/assets/js/i18n-gu.js?v=2",
+      scriptUrl: "/assets/js/i18n-gu.js?v=4",
       fontUrl:
         "https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap",
       fontId: "pfg-font-noto-gujarati",

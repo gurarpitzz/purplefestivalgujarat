@@ -3245,7 +3245,7 @@
         '<select id="prog-day" class="px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg bg-white"><option value="1">Day 1 — 28 Jan 2027</option><option value="2">Day 2 — 29 Jan 2027</option><option value="3">Day 3 — 30 Jan 2027</option></select>' +
         '<input id="prog-slot" required type="text" value="10:00 – 11:30 IST" placeholder="Time Slot" class="px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg" />' +
         '<input id="prog-cat" required type="text" value="Plenary" placeholder="Category (e.g. Para Sports, Plenary)" class="px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg" />' +
-        '<input id="prog-venue" type="text" value="Sama Indoor Stadium" placeholder="Venue Name" class="px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg" />' +
+        '<input id="prog-venue" type="text" value="Participating Vadodara Venues" placeholder="Venue Name" class="px-3 py-2 text-sm border border-[#DDD5EA] rounded-lg" />' +
         '<button type="submit" class="sm:col-span-3 px-4 py-2 rounded-lg text-sm font-semibold bg-[#6B4E96] hover:bg-[#5A3F82] text-white">+ Add Programme Session</button>' +
         "</form>" +
         '<div class="bg-white border border-[#E5DFEF] rounded-xl divide-y divide-[#F0EBF8]">' +

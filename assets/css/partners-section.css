@@ -78,26 +78,20 @@
   }
 }
 
-/* Tier 2: Symmetrical 4-Column Compact Grid for Our Partners */
+/* Tier 2: Symmetrical 3-Column Compact Grid for Our Partners (3x3 balance for 9 partners) */
 .pfg-partners-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem;
   width: 100%;
+  max-width: 840px;
   align-items: start;
 }
 
 @media (min-width: 640px) {
   .pfg-partners-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  .pfg-partners-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem 1.1rem;
+    gap: 1.05rem 1.25rem;
   }
 }
 

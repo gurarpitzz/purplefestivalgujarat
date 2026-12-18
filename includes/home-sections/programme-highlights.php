@@ -76,7 +76,7 @@ $pfgProgItems = isset($programme) && is_array($programme) ? array_values($progra
                   <?= $pfgProgEsc($title !== '' ? $title : 'Festival Session') ?>
                 </td>
                 <td class="pfg-ed-prog__td pfg-ed-prog__col-venue pfg-ed-prog__cell-venue" data-label="Venue">
-                  <?= $pfgProgEsc($venueName !== '' ? $venueName : 'Venue TBA') ?>
+                  <?= $pfgProgEsc($venueName !== '' ? $venueName : 'TBC (To Be Confirmed)') ?>
                 </td>
               </tr>
             <?php endforeach; ?>
