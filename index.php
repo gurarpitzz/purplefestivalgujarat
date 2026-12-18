@@ -424,6 +424,7 @@ $faqList = [];
 $galleryItems = [];
 $activeAnnouncements = [];
 $dbPartnerTotalCount = null;
+$dbHasAnyGsfcPartner = null;
 $dbProgrammeTotalCount = null;
 
 $resolveSafeUrl = static function (?string $url, bool $allowRelative = false): ?string {
@@ -504,9 +505,18 @@ if (function_exists('getDb')) {
         }
 
         // 2. Published & Consent-Verified Partners (§36.2, BLK-03)
+        $dbHasAnyGsfcPartner = null;
         $cntPartStmt = $pdo->query('SELECT COUNT(*) FROM partners');
         if ($cntPartStmt !== false) {
             $dbPartnerTotalCount = (int)$cntPartStmt->fetchColumn();
+        }
+        try {
+            $gsfcCntStmt = $pdo->query("SELECT COUNT(*) FROM partners p INNER JOIN organizations o ON p.organization_id = o.id WHERE LOWER(o.name) LIKE '%gsfc%'");
+            if ($gsfcCntStmt !== false) {
+                $dbHasAnyGsfcPartner = ((int)$gsfcCntStmt->fetchColumn()) > 0;
+            }
+        } catch (\Throwable $e) {
+            $dbHasAnyGsfcPartner = null;
         }
         $stmtPartners = $pdo->query("
             SELECT p.id AS partner_id, p.category, p.display_order,
@@ -643,6 +653,25 @@ if (function_exists('getDb')) {
 // If DB has partner records and none are consent_verified + PUBLISHED, NEVER publish unconfirmed partners.
 if (empty($publishedPartners) && ($dbPartnerTotalCount === null || $dbPartnerTotalCount === 0)) {
     $publishedPartners = $FALLBACK_PARTNERS;
+} elseif (!empty($publishedPartners) && $dbHasAnyGsfcPartner === false) {
+    // Ensure newly approved Venue Partner (GSFC University) appears immediately on hosted databases
+    // even before CLI migration 016 runs, while still respecting any explicit DB status once present.
+    $gsfcFallback = null;
+    foreach ($FALLBACK_PARTNERS as $fp) {
+        if (stripos((string)($fp['orgName'] ?? ''), 'GSFC') !== false) {
+            $gsfcFallback = $fp;
+            break;
+        }
+    }
+    if ($gsfcFallback !== null) {
+        $insertAt = count($publishedPartners);
+        foreach ($publishedPartners as $idx => $existingPartner) {
+            if (str_contains(strtolower((string)($existingPartner['category'] ?? '')), 'venue')) {
+                $insertAt = $idx + 1;
+            }
+        }
+        array_splice($publishedPartners, $insertAt, 0, [$gsfcFallback]);
+    }
 }
 if (empty($programme) && ($dbProgrammeTotalCount === null || $dbProgrammeTotalCount === 0)) {
     $programme = $FALLBACK_PROGRAMME;
